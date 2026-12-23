@@ -20,7 +20,7 @@ export function caveWalls(w: World): { back: Item[]; edge: Item[] } {
   for (let x = -10; x <= W + 10; x += 4) ground.lineTo(x, surf(x) + 1);
   ground.lineTo(W + 10, L.H); ground.lineTo(-10, L.H); ground.closePath();
 
-  const daylight = L.dark[0] + 130;
+  const lampFrom = L.dark[0] + (L.phone ? 60 : 110), lampAlone = lampFrom + (L.phone ? 90 : 220);
   const wall: Item = { y0: top, y1: bottom, draw: c => {
     c.save(); c.clip(ground); c.clip(voids);
     const stone = c.createLinearGradient(0, top, 0, bottom), at = (y: number) => css(w.mineral(y, WALL, m => m.wall) as RGB);
@@ -29,11 +29,15 @@ export function caveWalls(w: World): { back: Item[]; edge: Item[] } {
     // darker towards the edge: the same outline stroked wider and wider
     c.lineJoin = 'round'; c.strokeStyle = css(UMBER, 0.042);
     for (let i = 0; i < 14; i++) { c.lineWidth = (12 + i * i * 0.75) * k; c.stroke(voids); }
-    // in the lit part of the page the shaft is dark; below, the lamp decides
-    const shade = c.createLinearGradient(0, mouth, 0, daylight);
-    shade.addColorStop(0, 'rgba(30,38,46,.52)'); shade.addColorStop(0.16, 'rgba(26,29,36,.74)');
-    shade.addColorStop(clamp((L.dark[0] - mouth) / (daylight - mouth)), 'rgba(24,22,24,.8)'); shade.addColorStop(1, 'rgba(24,22,24,0)');
-    c.fillStyle = shade; c.fillRect(-10, top, W + 20, daylight - top);
+    // in the lit part of the page the shaft is dark, long before the rock is; further down the lamp decides
+    const stop = (y: number) => clamp((y - mouth) / (lampAlone - mouth)), shade = (left: number, right: number, depth: number) => {
+      const g = c.createLinearGradient(0, mouth, 0, lampAlone);
+      for (const [y, a] of [[mouth, 0.52 * depth], [mouth + 420, 0.74 * depth], [L.dark[0] - 220, 0.8 * depth], [L.dark[0], 0.9 * depth], [lampFrom, 0.86 * depth], [lampAlone, 0]])
+        g.addColorStop(stop(y), css([22, 21, 25], a));
+      c.fillStyle = g; c.fillRect(left, top, right - left, lampAlone - top);
+    };
+    shade(-10, L.col, 1);
+    shade(L.col, W + 10, 0.72);                  // the passage beside the text is shallow and must not weigh as much
     c.restore();
   } };
 

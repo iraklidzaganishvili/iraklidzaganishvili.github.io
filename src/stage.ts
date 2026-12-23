@@ -178,7 +178,7 @@ function take(m: FromWorker) {
 function lightUp() {
   if (lamp || !wantLamp) return;
   const without = () => { lamp = null; wantLamp = false; rebuild(); };
-  lamp = Lamp.create();
+  lamp = Lamp.create(wake);
   if (!lamp) return without();
   world.insertBefore(lamp.canvas, world.querySelector(':scope > svg, :scope > div'));
   lamp.canvas.addEventListener('webglcontextlost', without);

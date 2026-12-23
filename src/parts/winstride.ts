@@ -39,7 +39,7 @@ stage.add({
     L.hall = [fringeBox.y - (L.phone ? 19 : 26), hallBox.y + hallBox.h];
     L.fringe = { x0: fringeBox.x, x1: fringeBox.x + fringeBox.w, y: fringeBox.y, h: fringeBox.h, groups: Object.values(groups).map((group) => group.map(([, severity]) => severity)) };
     L.minerals.push({ from: stage.box(section).y, to: stage.box($('#bugs')).y, kind: 'green' });
-    lights.measure(L, hallBox, fringeBox);
+    lights.measure(L, hallBox, fringeBox, stage.box($('.attacks')));
   },
   drawn(d) {
     stones = d.rules;
@@ -83,7 +83,7 @@ function pointAt(n: number) {
   const x = `clamp(8px, ${stone.x - 14}px, min(100vw, ${stage.layout.W}px) - 100% - 8px)`;
   const y = `min(${stone.y + stone.len + 8 - hallBox.y}px, ${fringeBox.y + fringeBox.h - hallBox.y}px - 100%)`;
   label.style.transform = `translate(${x}, ${y})`;
-  lights.glint([n]);
+  lights.glint(n);
 }
 
 fringe.addEventListener('pointermove', ({ clientX }) => {

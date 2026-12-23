@@ -1,13 +1,14 @@
 /**
  * The rope, as far as it never moves: from the tree at the top down to where the Secure stage starts. Below that the
  * visitor can cut it, so src/parts/shaft-line.ts draws it live. Also painted here: the lines from the rope to the
- * headings, and the rope of the 3 to 4 weeks, coiled up under the red end.
+ * headings, and the rope of the 3 to 4 weeks, hung up to be counted where there is room (weeks.ts), otherwise coiled up under the red end.
  */
 import { css, hash, mix, smooth } from './noise';
 import { cord, ROPE, ropeWidth } from './cord';
 import { INK, UMBER } from './palette';
 import { TAU, type Ctx, type Item } from './pen';
 import { ropeTree } from './trees';
+import { weeksRope } from './weeks';
 import type { World } from './world';
 
 const HEMP = ['#c39a62', '#ad8450', '#d0ab75', '#b98f58'], CHALK = '#f3eadb', RED_LINE = '#ee6a4e';
@@ -18,13 +19,13 @@ declare module './geom' {
 
 export function rope(w: World): Item {
   const { L } = w, { phone, marks } = L, x = L.rope.x, tree = ropeTree(w), top = w.mouth - (phone ? 8 : 12);
-  const end = marks[marks.length - 1], coil = coilOf(w, end + (phone ? 12 : 16));
-  return { y0: w.mouth - 120, y1: end + coil.reach, draw: c => {
+  const end = marks[marks.length - 1], byHand = [L.weeks ? weeksRope(w, L.weeks) : coilOf(w, end + (phone ? 12 : 16))];
+  return { y0: w.mouth - 120, y1: Math.max(...byHand.map(it => it.y1)), draw: c => {
     c.lineCap = 'round';
     cord(c, () => { c.beginPath(); c.moveTo(tree.x, tree.y); c.lineTo(x, top); c.lineTo(x, marks[2]); c.stroke(); }, ropeWidth(phone), ROPE);
     for (const y of [marks[0], marks[2]]) anchor(w, c, y);
     L.leads.forEach((lead, i) => drawLead(w, c, lead, i, i === L.leads.length - 1));
-    if (touches(c, end, end + coil.reach)) coil.draw(c);
+    for (const it of byHand) if (touches(c, it.y0, it.y1)) it.draw(c);
   } };
 }
 
@@ -66,7 +67,7 @@ function drawLead({ L, hollow }: World, c: Ctx, { y, ty }: { y: number; ty: numb
  * The rope of the work by hand, at the scale of the run beside it. It would hang tens of screens below the page, so it
  * is coiled over a hook, and it is all there: loops are added until their length adds up.
  */
-function coilOf({ L, hollow }: World, y: number) {
+function coilOf({ L, hollow }: World, y: number): Item {
   const { phone, byHand = 0 } = L, k = phone ? 0.5 : 1, drop = phone ? 320 : 262, rim = phone ? -1 : -5;
   // as wide as the shaft lets it hang
   let left = L.rope.x, right = L.rope.x;
@@ -81,7 +82,7 @@ function coilOf({ L, hollow }: World, y: number) {
   }
   // the widest hang at the back
   loops.sort((a, b) => b.w - a.w);
-  return { reach: drop + 60, draw: (c: Ctx) => {
+  return { y0: y - 16, y1: y + drop + 60, draw: c => {
     c.lineCap = 'round';
     for (const { w, h, lean, color } of loops) {
       const b = neck + h, cx = x + lean;

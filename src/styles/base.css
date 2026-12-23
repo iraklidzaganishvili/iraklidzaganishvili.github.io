@@ -36,7 +36,8 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: #e9f0ea; }
+html { -webkit-text-size-adjust: 100%; background: #e9f0ea; }
+html.settled { scroll-behavior: smooth; }      /* only after the page is there: a reload further down must not travel */
 body { position: relative; font: 400 1.25rem/1.45 'Alegreya Sans', 'Gill Sans', 'Segoe UI', sans-serif; color: var(--ink); overflow-x: clip; }
 @media (max-width: 760px) { body { font-size: 1.1rem; line-height: 1.4; } }
 /* apart from the font shorthand on purpose: the minifier would put it first and the shorthand resets it */
@@ -95,6 +96,6 @@ button:active { transform: translateY(1px); }
 [style*='--l'] { color: color-mix(in srgb, #ddd0bb, #fff8ea var(--l, 0%)); }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html.settled { scroll-behavior: auto; }
   #world .tile { transition: none; }
 }

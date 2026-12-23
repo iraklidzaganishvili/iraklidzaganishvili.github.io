@@ -9,8 +9,10 @@ import {
   LOAD_FAILED, SEVERITY, caughtWords, changedWords, costWords, firedRules, heatOf, isCaught, quietWords, slippedWords, type Heat, type Words,
 } from './winstride-words';
 
-/** From the click to the first event, from an event to the answer, and from the light to the sentence, ms. */
-const LEAD_IN = 650, THINKING = 260, SINKING_IN = 480;
+/** From the button to the ceiling, from an event to the answer, and from the light to the sentence, ms. */
+const LEAD_IN = 250, THINKING = 260, SINKING_IN = 480;
+/** The size of the spark for every further event of an attack. */
+const AGAIN = 0.55;
 /** How many ordinary events stand there before the first attack. */
 const ORDINARY = 10;
 
@@ -65,6 +67,18 @@ export function createRun({ engine, lights, hall, edits, done, openBench, launch
     item.dataset.id = String(event.id);
     item.append(time, text, where);
     log.append(item);
+  }
+
+  /** What stood there goes out slowly in its place, while the new things already come. */
+  function fadeAway(element: HTMLElement) {
+    if (stage.reduced || !element.textContent) return;
+    const ghost = element.cloneNode(true) as HTMLElement;
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.classList.add('gone');
+    ghost.style.top = `${element.offsetTop}px`;
+    result.append(ghost);
+    const remove = () => ghost.remove();
+    ghost.animate({ opacity: [0.7, 0] }, { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished.then(remove, remove);
   }
 
   /** Each event is marked by the most severe rule that flags it. A counting rule marks the earlier ones too. */
@@ -145,7 +159,7 @@ export function createRun({ engine, lights, hall, edits, done, openBench, launch
   }
 
   async function launch(id: AttackId) {
-    const mine = ++turn, over = () => mine !== turn;
+    const mine = ++turn, over = () => mine !== turn, clicked = performance.now();
     hurry?.();
     rushed = false;
     busy = true;
@@ -153,8 +167,12 @@ export function createRun({ engine, lights, hall, edits, done, openBench, launch
     const button = buttons.find(({ dataset }) => dataset.attack === id)!;
     for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
     does.textContent = `${button.querySelector('span')!.textContent}.`;
+    fadeAway(log);
+    fadeAway(cost);
     result.dataset.state = 'running';
     said.replaceChildren();
+    lights.hush();
+    lights.send(stage.box(button), LEAD_IN, 1);
     say({ title: 'Attack running.', text: `${button.querySelector('b')!.textContent}, on its way.` });
     log.replaceChildren();
     cost.textContent = '';
@@ -175,7 +193,7 @@ export function createRun({ engine, lights, hall, edits, done, openBench, launch
 
       const seen: LogEvent[] = [];
       let caught: Words | null = null;
-      await wait(LEAD_IN);
+      await wait(LEAD_IN - (performance.now() - clicked));
       for (const [i, event] of attack.events.entries()) {
         if (over()) return;
         const still = stage.reduced || rushed;
@@ -184,8 +202,8 @@ export function createRun({ engine, lights, hall, edits, done, openBench, launch
         if (!caught) say({ title: 'Attack running.', text: `Event ${i + 1} of ${last + 1}.` });
         const answer = await engine.check(seen, changed);
         if (over()) return;
-        const findings = firedRules(answer), hit = new Set(findings.map(({ ruleId }) => ruleId));
-        lights.glint(event.tried.filter((n) => !hit.has(rules[n].id)));
+        const findings = firedRules(answer), hit = findings.map(({ ruleId }) => rules.find(({ id }) => id === ruleId)!.n);
+        if (!rushed) lights.examine([...event.tried, ...hit], i ? AGAIN : 1);
         await wait(THINKING);
         if (over()) return;
 
@@ -199,7 +217,13 @@ export function createRun({ engine, lights, hall, edits, done, openBench, launch
             else setTimeout(() => { if (!over()) { say(words, true); result.dataset.state = 'caught'; } }, SINKING_IN);
           }
         }
-        if (i < last) { await wait(attack.gap - THINKING); continue; }
+        if (i < last) {
+          await wait(attack.gap - THINKING - LEAD_IN);
+          if (over()) return;
+          if (!rushed) lights.send(stage.box(button), LEAD_IN, AGAIN);   // the next event sets out, so it arrives with its line in the list
+          await wait(LEAD_IN);
+          continue;
+        }
 
         await wait(SINKING_IN + 60);
         if (over()) return;
@@ -222,6 +246,7 @@ export function createRun({ engine, lights, hall, edits, done, openBench, launch
   function openAfterwards(ruleId?: string) {
     const mine = turn;
     rushed = true;
+    lights.hush();
     hurry?.();
     void running.then(() => { if (mine === turn) openBench(ruleId); });
   }

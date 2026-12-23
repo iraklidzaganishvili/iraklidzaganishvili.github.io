@@ -192,27 +192,49 @@ export function paintLand(L: Layout, d: Dem, V: View, surf: (x: number) => numbe
   for (let X = 0; X < w; X++) horizon[X] = surf(X * CELL);
   for (let i = 0; i <= cuts.length; i++) {
     const r = look(g, V, cuts[i - 1] ?? null, cuts[i] ?? null, horizon, w, h); ranges.push(r);
+    calmWoods(g, r);
+    if (!L.phone) endBeforeWords(L, r, i, horizon);   // on a phone the words end above the mountains
     for (let X = 0; X < w; X++) horizon[X] = Math.min(horizon[X], r.crest[X]);
   }
-  for (let i = ranges.length - 1; i >= 0; i--) { paintRange(c, L, V, g, ranges[i], i / cuts.length, H); clearWords(c, L, ranges[i], H); }
+  for (let i = ranges.length - 1; i >= 0; i--) { paintRange(c, L, V, g, ranges[i], i / cuts.length, H); }
   return { canvas, h: H };
 }
 
-/** A range that would stand behind the words in the sky dissolves into the haze before it reaches them. */
-function clearWords(c: Ctx, L: Layout, r: Range, H: number) {
-  if (L.phone) return; // there the words end above the mountains
-  const words = L.calm.filter(t => t.y + t.h < L.vh * 1.05), fadeWidth = 110;
-  let edge = 0;
-  words.forEach((t, i) => {
-    const taper = i ? 0.12 : 0.4; // both blocks get narrower downwards, the first one a lot: the name is wide, the links are not
-    for (let y = t.y; y <= t.y + t.h; y += 12) {
-      const right = t.x + t.w * (1 - taper * ((y - t.y) / t.h) ** 2) + 14, X = clamp(Math.round(right / CELL), 0, r.w - 1);
-      if (r.crest[X] < y + 14) edge = Math.max(edge, right);
-    }
+/** A range that would stand behind the words ends before them, with a steep flank like the ones around it. */
+function endBeforeWords(L: Layout, r: Range, i: number, horizon: Float32Array) {
+  const words = L.calm.filter(t => t.y + t.h < L.vh * 1.05), steep = 2.9, below = 26;
+  const ends: { x: number; y: number }[] = [];
+  words.forEach((t, n) => {
+    const taper = n ? 0.08 : 0.4; // the first block gets a lot narrower downwards: the name is wide, the links are not
+    for (let y = t.y; y <= t.y + t.h; y += 12) ends.push({ x: t.x + t.w * (1 - taper * ((y - t.y) / t.h) ** 2) + 26 + i * 30, y: y + below });
   });
-  if (!edge) return;
-  const fade = c.createLinearGradient(edge, 0, edge + fadeWidth, 0); fade.addColorStop(0, '#000'); fade.addColorStop(1, 'rgba(0,0,0,0)');
-  c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = fade; c.fillRect(0, 0, edge + fadeWidth, H); c.restore();
+  for (let X = 0; X < r.w; X++) {
+    const x = X * CELL, rough = noise(x / 30, i, 47) * 12 + noise(x / 9, i, 48) * 5;
+    let cut = false;
+    for (const e of ends) {
+      const flank = e.y - Math.max(0, x - e.x) * steep + rough;
+      if (flank > r.crest[X]) { r.crest[X] = flank; cut = true; }
+    }
+    // what is left between the flank and a nearer cliff can be a splinter: then it goes too
+    if (cut) for (let q = 1; q * CELL < 18; q++) if (horizon[X + q] <= r.crest[X]) { r.crest[X] = Math.max(r.crest[X], horizon[X] + 2); break; }
+  }
+  // the spurs of what was cut off go with it
+  r.spurs = r.spurs.map(s => s.filter((_, n) => s[n | 1] > r.crest[Math.round(s[n & ~1] / CELL)] + CELL)).filter(s => s.length >= 14);
+}
+
+/**
+ * Where a range is wooded up to its skyline, the skyline becomes long and round. It is low ground there, cut by the
+ * valley line in steps, and trees on steps look like towers.
+ */
+function calmWoods(g: Ground, r: Range) {
+  const { w, h, crest, spot } = r, at = (X: number) => clamp(Math.ceil(crest[X] / CELL), 0, h - 1) * w + X;
+  const wooded = blur(Float32Array.from(crest, (_, X) => spot[at(X)] < 0 ? 0 : smooth(2060, 1840, r.see(g.h, at(X)))), w, 1, 10);
+  const round = blur(blur(crest, w, 1, 20), w, 1, 14);
+  for (let X = 0; X < w; X++) {
+    const from = at(X), y = lerp(crest[X], round[X], smooth(0.2, 0.8, wooded[X]));
+    if (spot[from] >= 0) for (let q = from - w; q >= 0 && (q / w | 0) * CELL > y - CELL * 4; q -= w) spot[q] = spot[from];
+    crest[X] = y;
+  }
 }
 
 type Test = (cell: number, x: number, y: number) => number;
@@ -260,10 +282,13 @@ function paintRange(c: Ctx, L: Layout, V: View, g: Ground, r: Range, far: number
   c.fillStyle = ink(1); c.fill(lines);
 
   const woods = outlines(r, is.wood, smallest); if (!woods.length) return;
-  const size = lerp(5.6, 2.6, far) * k, w = drawWoods(L, g, r, woods, is.wood, size, weight, H);
-  c.fillStyle = ink(1); c.fill(w.edge); c.fillStyle = tone(LAND.wood); c.fill(w.crowns);
-  c.save(); c.clip(body); c.fill(filled(woods, k * 0.6));
-  c.fillStyle = tone(LAND.leaf); c.fill(w.light); c.strokeStyle = ink(0.6); c.lineWidth = weight * 0.45; c.stroke(w.arcs); c.restore();
+  c.save(); c.clip(body); c.fillStyle = tone(LAND.wood); c.fill(filled(woods, k * 0.6)); c.restore();
+  c.lineWidth = weight * 0.8; c.lineJoin = 'round';
+  for (const row of treeRows(g, r, woods, is.wood, lerp(5.2, 3, far) * k, far)) {
+    c.strokeStyle = ink(row.sky ? 1 : 0.62); c.stroke(row.trees);
+    c.fillStyle = tone(row.sky ? LAND.wood : mix(LAND.wood, INK, 0.1)); c.fill(row.trees);
+    c.fillStyle = tone(LAND.leaf); c.fill(row.light);
+  }
 }
 
 const cellAt = (r: Range, x: number, y: number) => Math.round(y / CELL) * r.w + Math.round(x / CELL);
@@ -300,21 +325,53 @@ function hachures(L: Layout, V: View, g: Ground, r: Range, is: ReturnType<typeof
   return out;
 }
 
-/** One flat mass whose edge is drawn crown by crown, and a few crowns inside it. `edge` goes under `crowns`: what sticks out is the ink line. */
-function drawWoods(L: Layout, g: Ground, r: Range, woods: number[][], isWood: Test, size: number, weight: number, H: number) {
-  const edge = new Path2D(), crowns = new Path2D(), light = new Path2D(), arcs = new Path2D();
-  const disc = (p: Path2D, x: number, y: number, s: number) => { p.moveTo(x + s, y); p.arc(x, y, s, 0, TAU); };
-  for (const p of woods) for (let i = 0, run = 0; i < p.length - 2; i += 2) {
-    run += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); if (run < size * 1.25) continue; run = 0;
-    const x = p[i], y = Math.max(p[i + 1], r.crest[clamp(Math.round(x / CELL), 0, r.w - 1)]), s = size * (0.75 + 0.5 * hash(i, 3, 61));
-    disc(edge, x, y, s + weight * 0.42); disc(crowns, x, y, s);
+/**
+ * The trees of a wooded slope, row by row from the skyline down, so each row stands in front of the one above it. They
+ * stand in groups with plain slope between them, which is how a panorama shows a forest without drawing all of it.
+ */
+function treeRows(g: Ground, r: Range, woods: number[][], isWood: Test, size: number, far: number) {
+  const rows: { sky: boolean; trees: Path2D; light: Path2D }[] = [];
+  const row = (sky: boolean) => { const it = { sky, trees: new Path2D(), light: new Path2D() }; rows.push(it); return it; };
+  const plant = (to: typeof rows[number], x: number, y: number, seed: number, sunny: boolean) => {
+    const s = size * (0.7 + 0.6 * hash(seed, 1, 61));
+    if (hash(seed, 2, 61) < (to.sky ? 0.6 : 0.42)) {
+      fir(to.trees, x, y, s * 0.95, s * 3.1);
+      if (sunny) { to.light.moveTo(x, y - s * 2.9); to.light.lineTo(x - s * 0.75, y - s * 0.25); to.light.lineTo(x - s * 0.1, y - s * 0.5); to.light.closePath(); }
+    } else {
+      to.trees.moveTo(x + s, y - s); to.trees.ellipse(x, y - s, s, s * 1.12, 0, 0, TAU);
+      if (sunny) { to.light.moveTo(x + s * 0.2, y - s * 1.3); to.light.ellipse(x - s * 0.3, y - s * 1.3, s * 0.5, s * 0.55, 0, 0, TAU); }
+    }
+  };
+
+  const top = row(true);
+  for (let X = 1, run = 0, i = 0; X < r.w; X++) {   // along the skyline, as close together on the steep as on the flat
+    run += Math.min(Math.hypot(CELL, r.crest[X] - r.crest[X - 1]), size * 2);
+    if (run < size * (0.8 + 0.7 * hash(i, 4, 61))) continue;
+    run = 0; i++;
+    const x = X * CELL, y = r.crest[X], q = cellAt(r, x, y + CELL * 2);
+    if (seen(r, q) && isWood(q, x, y) > 0) plant(top, x, y + size * 0.7, i, hash(i, 5, 61) < 0.4);
   }
-  for (let y = 0, j = 0; y < H; y += size * 2.2, j++) for (let x = 0, i = 0; x < L.W; x += size * 2.7, i++) {
-    if (hash(i, j, 62) < 0.35) continue;
-    const px = x + hash(i, j, 63) * size * 2, py = y + hash(i, j, 64) * size, q = cellAt(r, px, py), s = size * (0.7 + 0.5 * hash(i, j, 65));
-    if (!seen(r, q) || isWood(q, px, py) < 0.35) continue;
-    arcs.moveTo(px - s, py); arcs.arc(px, py, s, Math.PI, TAU * (0.93 + 0.07 * hash(i, j, 66)));
-    if (hash(i, j, 67) < 0.5 && r.see(g.lit, q) > 0.5) disc(light, px - s * 0.25, py - s * 0.2, s * 0.6);
+  let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0;
+  for (const p of woods) for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
+  const gap = size * 1.9;
+  for (let j = Math.floor(y0 / gap); j * gap < y1; j++) {
+    const here = row(false), y = j * gap;
+    for (let i = Math.floor(x0 / gap); i * gap < x1; i++) {
+      const x = i * gap + (j % 2) * size;
+      const seed = i * 977 + j, px = x + (hash(i, j, 63) - 0.5) * size, py = y + (hash(i, j, 64) - 0.5) * size, q = cellAt(r, px, py);
+      if (!seen(r, q) || py < r.crest[clamp(Math.round(px / CELL), 0, r.w - 1)] + size * 1.6) continue;
+      const wood = isWood(q, px, py), group = noise(px / (size * 11), py / (size * 5), 62) + noise(px / (size * 4), py / (size * 3), 65) * 0.4;
+      // thick along the upper edge of the wood, in groups below it
+      if (wood < 0 || group < (wood < 0.5 ? -0.5 : 0.12 + far * 0.2)) continue;
+      plant(here, px, py, seed, r.see(g.lit, q) > 0.5 && hash(i, j, 67) < 0.7);
+    }
   }
-  return { edge, crowns, light, arcs };
+  return rows;
+}
+
+/** A small fir with two tiers, its foot at x,y. */
+function fir(p: Path2D, x: number, y: number, w: number, h: number) {
+  const pts = [0, 1, 0.62, 0.42, 0.34, 0.42, 1, 0, -1, 0, -0.34, 0.42, -0.62, 0.42];
+  for (let i = 0; i < pts.length; i += 2) p[i ? 'lineTo' : 'moveTo'](x + pts[i] * w, y - pts[i + 1] * h);
+  p.closePath();
 }

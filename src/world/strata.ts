@@ -1,23 +1,18 @@
 /** The upper block: rock that was folded, broken by a fault and pushed over the layers below. */
-import { clamp, css, fbm, hash, hex, lerp, mix, noise, smooth } from './noise';
-import type { Layout } from './geom';
+import { clamp, css, hash, lerp } from './noise';
+import { faultLine, foldedBeds } from './folds';
 import { Pen, type Item } from './pen';
 import { INK } from './palette';
 import type { World } from './world';
 
-const FOLDED = ['#ece4d0', '#7d90a3', '#dcb878', '#c99a7e', '#50687a', '#e6dcc4', '#a9b79f', '#b9806a', '#8fa0ae', '#e3c891'].map(hex);
-const STEP = 6;  // px between two points of a bed
+export { thrustLine } from './folds';
 
-/** The thrust: the surface the block slid on. It climbs to the right. */
-export function thrustLine(L: Layout): (x: number) => number {
-  const rise = L.vh * (L.phone ? 0.05 : 0.2), k = L.phone ? 0.62 : clamp(L.W / 1440, 0.8, 1.25);
-  return x => L.beds[0] - smooth(L.rope.x * 0.7, L.W, x) * rise + fbm(x / 160, 2.2, 95, 3) * 26 * k;
-}
+const STEP = 6;  // px between two points of a bed
 
 /** Returns the fills; the lines go to `ink`, cut off at the ground so none of them sticks out into the sky. */
 export function strata(w: World, ink: Item[]): Item[] {
   const { L, k, surf, thrust } = w, pens = { dark: new Pen(css(INK, 0.82)), soft: new Pen(css(INK, 0.42)), light: new Pen('rgba(240,244,240,.5)') }, { W } = L, bottom = L.beds[0], out: Item[] = [];
-  const faultX = (y: number) => W * 0.66 + (y - L.vh * 0.7) * 0.36 + noise(y / 30, 1, 3) * 3;
+  const faultX = faultLine(L);
 
   const block = new Path2D();
   block.moveTo(-10, surf(0));
@@ -31,7 +26,7 @@ export function strata(w: World, ink: Item[]): Item[] {
     for (let y = -20; y < bottom + 100; y += 8) half.lineTo(faultX(y), y);
     half.lineTo(far, bottom + 100);
     half.closePath();
-    const fills = foldedBeds(w, right, pens, (x, y) => (x > faultX(y)) === right);
+    const fills = drawBeds(w, right, pens, (x, y) => (x > faultX(y)) === right);
     out.push({ y0: 0, y1: bottom + 60, draw: c => {
       c.save(); c.clip(block); c.clip(half);
       for (const f of fills) { c.fillStyle = f.color; c.fill(f.path); }
@@ -58,24 +53,13 @@ export function strata(w: World, ink: Item[]): Item[] {
 }
 
 /** The beds of one side of the fault, from far above the ground to below the thrust; the caller clips them. */
-function foldedBeds(w: World, right: boolean, pens: { dark: Pen; soft: Pen; light: Pen }, mine: (x: number, y: number) => boolean) {
+function drawBeds(w: World, right: boolean, pens: { dark: Pen; soft: Pen; light: Pen }, mine: (x: number, y: number) => boolean) {
   const { L, k, surf, thrust } = w, { W } = L, ground = (x: number) => surf(clamp(x, -39, W + 38));
-  const wave = (t: number) => Math.asin(0.95 * Math.sin(t)) / 1.25;   // a sine with a sharper crest
-  const fold = (x: number, y: number) => {
-    const amp = smooth(0.12, 0.5, x / W) + 0.16;
-    const big = 112 * k * wave(x / (78 * k) * 0.42 + y / (520 * k) + 0.6), small = 27 * k * wave(x / (27 * k) * 0.5 + y / (190 * k)) * smooth(0.3, 0.6, x / W);
-    return (big + small) * amp - (x - W * 0.4) * 0.2 + (right ? 58 * k : 0) + fbm(x / 70, y / 200, 96, 3) * 13 * k;
-  };
-  // the fold depends on the depth it ends up at, so the depth is found by iterating
-  const depth = (s: number, x: number) => { let y = s; for (let i = 0; i < 6; i++) y = s + fold(x, y); return y; };
-
   const xs: number[] = [];
   for (let x = -12; x <= W + 12; x += STEP) xs.push(x);
   const fills: { path: Path2D; color: string }[] = [];
-  let s = L.vh * -0.25, roof = xs.map(x => depth(s, x));
-  for (let i = 0; s < L.beds[0] + 420 * k; i++) {
-    const thick = (15 + 44 * hash(i, 1, 97) ** 1.4) * k, floor = xs.map(x => depth(s + thick, x));
-    const color = mix(FOLDED[i % FOLDED.length], hex('#8c8f92'), 0.06 + 0.1 * hash(i, 2, 97)), path = new Path2D();
+  for (const { i, thick, color, roof, floor } of foldedBeds(L, right, xs)) {
+    const path = new Path2D();
     xs.forEach((x, a) => path.lineTo(x, roof[a]));
     for (let a = xs.length - 1; a >= 0; a--) path.lineTo(xs[a], floor[a]);
     path.closePath();
@@ -89,7 +73,6 @@ function foldedBeds(w: World, right: boolean, pens: { dark: Pen; soft: Pen; ligh
     };
     const inside = (x: number, y: number) => y > surf(clamp(x, 0, W)) + 3 && y < thrust(x) - 2 && mine(x, y) && mine(x + 12, y);
     texture(W, i, thick, k, at, inside, xs, color[1] < 150 ? pens.light : pens.soft);
-    roof = floor; s += thick;
   }
   return fills;
 }

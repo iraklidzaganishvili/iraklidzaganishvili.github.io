@@ -46,6 +46,10 @@
   .lock { top: 5rem; height: 15.5rem; }
 }
 
+/* the two labels at the rope of the weeks, placed by shaft-weeks.ts */
+.weeks p { position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap; font-size: 1.1875rem; line-height: 1.3; font-weight: 500; color: var(--chalk); pointer-events: none; }
+[data-undrawn] .weeks { display: none; }
+
 /* the part of the rope that can be cut, drawn by shaft-line.ts */
 .line { position: absolute; inset: 0; pointer-events: none; }
 .line canvas { will-change: transform; }

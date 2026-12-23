@@ -45,6 +45,8 @@
 .attacks span { font-weight: 400; font-size: 1.0625rem; }
 .attacks [aria-pressed='true'] { background: #5a3a22; box-shadow: inset 5px 0 0 var(--brass); }
 .does { display: none; }
+#winstride button { -webkit-tap-highlight-color: transparent; }     /* the pressed plate shows it, a blue flash would hide it */
+#winstride button:active { background: #5a3a22; }
 
 /* ---- what comes of it ---- */
 
@@ -81,6 +83,8 @@
 .events li::before { content: ''; position: absolute; left: 0; top: .32rem; bottom: .32rem; width: 3px; border-radius: 2px; background: var(--heat, rgba(243, 234, 219, .35)); transition: background .3s; }
 .events span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .events time, .events small { font-size: 1rem; opacity: .82; font-variant-numeric: tabular-nums; }
+.gone { position: absolute; left: 0; right: 0; margin: 0 !important; pointer-events: none; }
+.gone li { animation: none; }
 @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .cost { margin-top: .5rem; font-size: 1rem; line-height: 1.35; opacity: .85; }
 
@@ -213,4 +217,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .leads .fresh path, .events li, .fired .new { animation: none; }
+  .events li::before { transition: none; }
 }

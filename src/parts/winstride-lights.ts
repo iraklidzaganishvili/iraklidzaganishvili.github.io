@@ -1,11 +1,12 @@
 /**
- * The light in the hall. A stalactite whose rule fires glows from inside, one whose rule was only tried glints, and a
- * drawn line leads from a lit tip to the name of its rule. The stones are drawn on a canvas over the painted ones, with
+ * The light in the hall. An event runs as a spark from the button to the ceiling, the stalactites of the rules that look
+ * at it glint, one whose rule fires glows from inside, and a drawn line leads from its tip to the name of the rule. The stones are drawn on a canvas over the painted ones, with
  * the same outline; the lines are SVG. Both scroll with the page and nothing is drawn while nothing changes.
  */
 import { stage, type Drawn, type Frame, type Layout, type Light, type Rect } from '../stage';
 import { clamp, noise, smooth } from '../world/noise';
 import { outline, type SpikeShape } from '../world/spikes';
+import { crack, createSparks, type Point } from './winstride-spark';
 import type { Heat } from './winstride-words';
 
 type Stone = Drawn['rules'][number];
@@ -14,13 +15,15 @@ export interface Lead { n: number; heat: Heat; x: number; y: number }
 
 /** From the thin edge of the stone to its core, then the light it throws on the rock around it. */
 const GLOW: Record<Heat, { edge: string; body: string; core: string; halo: string; rock: [number, number, number]; reach: number }> = {
-  hot: { edge: '#e2430f', body: '#ff8a35', core: '#fff0c4', halo: '255,96,30', rock: [3.6, 1.0, 0.24], reach: 420 },
-  warm: { edge: '#c47c14', body: '#ffc04a', core: '#fff6d2', halo: '250,176,60', rock: [2.1, 1.2, 0.34], reach: 320 },
-  pale: { edge: '#a89c80', body: '#efe3c4', core: '#fffdf4', halo: '232,222,196', rock: [0.95, 0.88, 0.7], reach: 210 },
+  hot: { edge: '#e2430f', body: '#ff8a35', core: '#fff0c4', halo: '255,96,30', rock: [1.6, 0.42, 0.1], reach: 140 },
+  warm: { edge: '#c47c14', body: '#ffc04a', core: '#fff6d2', halo: '250,176,60', rock: [1.1, 0.62, 0.18], reach: 120 },
+  pale: { edge: '#a89c80', body: '#efe3c4', core: '#fffdf4', halo: '232,222,196', rock: [0.6, 0.56, 0.44], reach: 100 },
 };
 const HOTTEST_FIRST: Heat[] = ['hot', 'warm', 'pale'];
 
 const RISE = 380, FALL = 420, FLARE = 700, GLINT = 620;
+/** How long an event takes along the ceiling to the furthest rule that looks at it, ms. */
+const SPREAD = 230;
 /** Room on the canvas around the stalactites for the halo, px. */
 const MARGIN = 56;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -37,8 +40,11 @@ export function createLights(hall: HTMLElement) {
 
   /** Shared by all lit stalactites: the shader takes eight lights on the whole page. */
   const lamps: Light[] = Array.from({ length: 4 }, () => stage.light({ x: 0, y: 0, r: 0, color: [0, 0, 0], shadow: false }));
+  const sparks = createSparks(stage.light({ x: 0, y: 0, r: 0, color: [0, 0, 0], shadow: false }));
   const glowing = new Map<number, Glowing>(), glints = new Map<number, number>();
-  let stones: Stone[] = [], hallBox: Rect, fringe: Rect, leads: Lead[] = [], dirty = false;
+  let stones: Stone[] = [], hallBox: Rect, fringe: Rect, attacks: Rect, top = 0, leads: Lead[] = [], dirty = false;
+  /** Where the last spark reached the ceiling, page px. */
+  let door = 0;
 
   /* ---- the stones ---- */
 
@@ -55,6 +61,27 @@ export function createLights(hall: HTMLElement) {
     c.closePath();
   }
 
+  /** A soft oval that fades to nothing without an edge. */
+  function haze(x: number, y: number, rx: number, ry: number, rgb: string, alpha: number) {
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(${rgb},${(Math.min(1, alpha) * (1 - (i / 8) ** 2) ** 3).toFixed(4)})`);
+    c.save();
+    c.translate(x, y);
+    c.scale(rx, ry);
+    c.fillStyle = g;
+    c.fillRect(-1, -1, 2, 2);
+    c.restore();
+  }
+
+  /** How far the air around a stalactite glows, as a factor. */
+  const airOf = ({ len }: Stone) => (stage.layout.phone ? 0.5 : 1) * (0.8 + len / 260);
+
+  /** The neighbours of a lit stalactite step back into the dark, so it is clear which one it is. */
+  function shade(s: Stone, amount: number) {
+    const air = airOf(s);
+    haze(s.x + s.lean * 0.6, s.y + s.len * 0.55, 46 * air, s.len * 0.62 + 14 * air, '14,9,8', 0.62 * amount);
+  }
+
   function drawStone(stone: Stone, heat: Heat, amount: number, burst: number) {
     // on a phone a stalactite is three pixels wide: the light makes it a little stouter
     const phone = stage.layout.phone, s: SpikeShape = { ...stone, w: Math.max(stone.w * 1.1, phone ? 2.6 : 5.5) };
@@ -68,18 +95,11 @@ export function createLights(hall: HTMLElement) {
     };
     c.save();
 
-    // the air around it, in soft layers from the outside in
+    // the air around it glows, most of all at the tip
+    const air = airOf(stone), tall = s.len * 0.62;
     c.globalCompositeOperation = 'lighter';
-    c.lineCap = 'round';
-    const air = (phone ? 0.5 : 1) * (0.8 + s.len / 260) * (1 + burst * 0.7);
-    for (const [width, alpha] of [[96, 0.03], [64, 0.05], [40, 0.08], [24, 0.13], [13, 0.2]]) {
-      c.strokeStyle = `rgba(${halo},${alpha * amount * (1 + burst)})`;
-      c.lineWidth = width * air;
-      c.beginPath();
-      c.moveTo(s.x + s.lean * 0.5, s.y + s.len * 0.5);
-      c.lineTo(s.x + s.lean, tip - 2);
-      c.stroke();
-    }
+    haze(s.x + s.lean * 0.7, s.y + s.len * 0.68, 20 * air * (1 + burst * 0.5), tall, halo, 0.42 * amount * (1 + burst * 0.8));
+    haze(s.x + s.lean, tip, 34 * air * (1 + burst), 34 * air * (1 + burst), halo, 0.5 * amount * (1 + burst * 0.6));
     c.globalCompositeOperation = 'source-over';
 
     c.globalAlpha = amount;
@@ -117,11 +137,13 @@ export function createLights(hall: HTMLElement) {
     c.restore();
   }
 
-  function drawGlint(s: Stone, age: number) {
+  /** The spark's own light on the stone. `most` is lower when many glint at once, so the one that catches still stands out. */
+  function drawGlint(s: Stone, age: number, most: number) {
     const at = age / GLINT, { left } = outline(s), n = left.length - 1;
-    const from = Math.floor(clamp(at * 1.5 - 0.5) * n), to = Math.ceil(clamp(at * 1.5) * n);
-    c.strokeStyle = `rgba(255,248,226,${0.95 * Math.sin(Math.PI * clamp(at))})`;
-    c.lineWidth = stage.layout.phone ? 1.3 : 2;
+    const root = Math.min(n - 1, Math.ceil(9 / (s.len / n)));   // the first few px are inside the rock
+    const from = Math.max(root, Math.floor(clamp(at * 1.5 - 0.5) * n)), to = Math.ceil(clamp(at * 1.5) * n);
+    c.strokeStyle = `rgba(255,232,186,${most * Math.sin(Math.PI * clamp(at))})`;
+    c.lineWidth = stage.layout.phone ? 1.2 : 1.8;
     c.lineCap = 'round';
     c.beginPath();
     for (let i = from; i <= to; i++) c.lineTo(left[i][0] + s.w * 0.35 * (1 - i / n), left[i][1]);
@@ -130,20 +152,22 @@ export function createLights(hall: HTMLElement) {
 
   /** Draws everything once and says whether something is still moving. */
   function draw(now: number): boolean {
-    const top = fringe.y - MARGIN, scale = canvas.width / stage.layout.W;
+    const scale = canvas.width / stage.layout.W;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.setTransform(scale, 0, 0, scale, 0, -top * scale);
     let moving = false;
 
+    const most = glints.size > 6 ? 0.5 : 0.9;
     for (const [n, since] of glints) {
       const age = now - since;
       if (age > GLINT) glints.delete(n);
       else moving = true;
-      if (age > 0 && age < GLINT && stones[n]) drawGlint(stones[n], age);
+      if (age > 0 && age < GLINT && stones[n]) drawGlint(stones[n], age, most);
     }
 
     const shown: { stone: Stone; heat: Heat; light: number }[] = [];
+    for (const [n, glow] of glowing) if (stones[n]) shade(stones[n], strength(glow, now));   // all of them before the first light
     // pale ones first, so a hot one next to them lies on top
     for (const [n, glow] of [...glowing].sort(([, a], [, b]) => HOTTEST_FIRST.indexOf(b.heat) - HOTTEST_FIRST.indexOf(a.heat))) {
       const amount = strength(glow, now), burst = flare(glow, now), stone = stones[n];
@@ -165,7 +189,38 @@ export function createLights(hall: HTMLElement) {
       lamp.r = reach * small;
       lamp.color = rock.map((part) => part * lit.light * share) as Light['color'];
     });
-    return moving;
+    return sparks.draw(c, now) || moving;
+  }
+
+  /* ---- the way of a spark ---- */
+
+  const nearest = (x: number) => stones.reduce((best, stone, n) => (Math.abs(stone.x - x) < Math.abs(stones[best].x - x) ? n : best), 0);
+
+  /** Everything on a phone is drawn finer. */
+  const thin = () => (stage.layout.phone ? 0.72 : 1);
+
+  /** The edge of the ceiling at stalactite n, evened out over its neighbours: their roots sit in small steps. */
+  function rim(n: number): Point {
+    const near = stones.slice(Math.max(0, n - 3), n + 4);
+    return [stones[n].x, near.reduce((sum, { y }) => sum + y, 0) / near.length + 9];
+  }
+
+  /** Out from under the button on the side where no other button is in the way, and straight to the ceiling. */
+  function wayUp(button: Rect): Point[] {
+    const phone = stage.layout.phone, aside = phone ? 7 : 15, y = button.y + button.h / 2, below = fringe.y > button.y;
+    const atLeft = button.x - attacks.x < 2, atRight = attacks.x + attacks.w - button.x - button.w < 2;
+    const lane = !below || atLeft ? attacks.x - aside : atRight ? attacks.x + attacks.w + aside : button.x + button.w / 2;
+    const end: Point = [lane, rim(nearest(lane))[1]];
+    const start: Point[] = !below || atLeft ? [[button.x + 2, y], [lane + 3, y - (below ? -5 : 5)]]
+      : atRight ? [[button.x + button.w - 2, y], [lane - 3, y + 5]] : [[lane, button.y + button.h - 2]];
+    return crack([...start, end], phone ? 6 : 9, phone ? 1.9 : 3.4);
+  }
+
+  /** Along the ceiling from where the spark came in, root by root, up to the last of these stalactites. */
+  function wayAlong(rules: number[], step: 1 | -1): number[] {
+    const from = nearest(door), last = step > 0 ? Math.max(...rules) : Math.min(...rules), way: number[] = [];
+    for (let n = from; (last - n) * step >= 0; n += step) way.push(n);
+    return way;
   }
 
   /* ---- the lines ---- */
@@ -173,7 +228,7 @@ export function createLights(hall: HTMLElement) {
   /** Down from the tip, along under the stalactites, down beside the text and in to the name, by hand. */
   function route({ n, x, y }: Lead, place: number, count: number): string {
     const s = stones[n], step = stage.layout.phone ? 4.2 : 7, r = stage.layout.phone ? 6 : 10;
-    const x0 = s.x + s.lean, y0 = s.y + s.len + 3 - hallBox.y;
+    const x0 = s.x + s.lean, y0 = s.y + s.len + (stage.layout.phone ? 4 : 6) - hallBox.y;   // under the drop at the tip
     // the first name's line runs nearest to the text, so the lines beside it never cross
     const side = x - (stage.layout.phone ? 6 : 14) - place * step, along = x0 < side ? place : count - 1 - place;
     const band = fringe.y + fringe.h - hallBox.y + (stage.layout.phone ? 5 : 8) + along * step, end = y - hallBox.y;
@@ -220,13 +275,15 @@ export function createLights(hall: HTMLElement) {
   }
 
   return {
-    measure({ W, dpr }: Layout, hallNow: Rect, fringeNow: Rect) {
+    measure({ W, dpr }: Layout, hallNow: Rect, fringeNow: Rect, attacksNow: Rect) {
       hallBox = hallNow;
       fringe = fringeNow;
-      const h = fringe.h + 2 * MARGIN;
+      attacks = attacksNow;
+      top = Math.min(fringe.y, attacks.y) - MARGIN;
+      const h = Math.max(fringe.y + fringe.h, attacks.y + attacks.h) + MARGIN - top;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(h * dpr);
-      canvas.style.cssText = `top:${fringe.y - MARGIN - hallBox.y}px;width:${W}px;height:${h}px`;
+      canvas.style.cssText = `top:${top - hallBox.y}px;width:${W}px;height:${h}px`;
       dirty = true;
     },
     drawn(rules: Stone[]) {
@@ -244,14 +301,37 @@ export function createLights(hall: HTMLElement) {
       dirty = true;
       stage.wake();
     },
-    /** These rules were tried: a light runs down each of them, one after the other. */
-    glint(rules: number[]) {
-      if (stage.reduced) return;
-      const now = performance.now();
-      rules.forEach((n, i) => { if (!glowing.has(n) && !glints.has(n)) glints.set(n, now + Math.min(i * 26, 300)); });
+    /** A light runs down this stalactite. */
+    glint(n: number) {
+      if (stage.reduced || glowing.has(n)) return;
+      glints.set(n, performance.now());
       dirty = true;
       stage.wake();
     },
+    /** An event leaves this button for the ceiling and is there after `lasts` ms. */
+    send(button: Rect, lasts: number, size: number) {
+      if (stage.reduced || !stones.length) return;
+      const way = wayUp(button);
+      door = way[way.length - 1][0];
+      sparks.climb(way, lasts, size * thin(), performance.now());
+      dirty = true;
+      stage.wake();
+    },
+    /** It runs on along the ceiling, and the rules that look at it glint as it passes. */
+    examine(rules: number[], size: number) {
+      if (stage.reduced || !stones.length || !rules.length) return;
+      const now = performance.now(), looking = new Set(rules);
+      for (const step of [1, -1] as const) {
+        const roots = wayAlong(rules, step);
+        if (roots.length < 2) continue;
+        const passed = sparks.spread(roots.map(rim), SPREAD, size * thin(), now);
+        roots.forEach((n, i) => { if (looking.has(n) && !glowing.has(n)) glints.set(n, now + passed[i]); });
+      }
+      dirty = true;
+      stage.wake();
+    },
+    /** Everything at once now: no spark is on its way any more. */
+    hush() { sparks.stop(); },
     /** Lines to these names. Lines that are already there stay, new ones are drawn from the tip. */
     lead(now: Lead[], hallNow: Rect) {
       const had = new Set(leads.map(({ n }) => n));

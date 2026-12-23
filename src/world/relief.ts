@@ -1,12 +1,14 @@
 /**
  * What the lamp needs to know about the dark part of the page, as one picture at half size:
  * R how near the surface is (1 is the cut face, 0.7 and less the back wall of the cave),
- * G how low the light stays on the cut face because of text, B the same for the back wall.
+ * G how low the light stays because of text on this surface, B how much daylight is left.
  */
 import { clamp, smooth } from './noise';
 import type { Calm } from './geom';
+import { dusk, duskRange } from './dusk';
 import type { Spike } from './spikes';
 import type { Ctx } from './pen';
+import { weeksHeight } from './weeks';
 import type { World } from './world';
 
 export function paintRelief(w: World, y0: number, y1: number): ImageBitmap {
@@ -22,6 +24,7 @@ export function paintRelief(w: World, y0: number, y1: number): ImageBitmap {
   c.strokeStyle = height(0.886); c.lineWidth = 5; c.stroke(w.voids);
   for (const a of [...w.rules, ...w.loose]) spikeHeight(c, a);
   if (L.rows.length > 2) stalagmiteHeight(w, c);
+  if (L.weeks) { c.strokeStyle = height(0.68); weeksHeight(c, L.weeks); }
   return canvas.transferToImageBitmap();
 }
 const height = (v: number) => `rgb(${v * 255 | 0},0,0)`;
@@ -30,6 +33,7 @@ function coarseRelief({ L, hollow }: World, y0: number, y1: number, g: number): 
   const w = Math.ceil(L.W / g), h = Math.ceil((y1 - y0) / g), canvas = new OffscreenCanvas(w, h), c = canvas.getContext('2d')!, im = c.createImageData(w, h);
   const reach = L.phone ? 140 : 340, deep = L.phone ? 40 : 74, words = L.calm.filter(r => r.dim);
   // a text belongs to the surface it is written on: words on the cut face do not dim the shaft behind it
+  const day = dusk(L), night = duskRange(L)[1];
   const inCave = words.map(r => hollow.at(r.x + r.w / 2, r.y + r.h / 2) < 0), face = words.filter((_, i) => !inCave[i]), wall = words.filter((_, i) => inCave[i]);
   /** 1 on the words, fading over a long way, longer up and down so that a column of blocks reads as one */
   const quiet = (rects: Calm[], x: number, y: number) => {
@@ -43,10 +47,10 @@ function coarseRelief({ L, hollow }: World, y0: number, y1: number, g: number): 
   for (let j = 0, o = 0; j < h; j++) {
     const y = y0 + (j + 0.5) * g, near = (rects: Calm[]) => rects.filter(r => y > r.y - reach * 1.5 && y < r.y + r.h + reach * 1.5), f = near(face), b = near(wall);
     for (let i = 0; i < w; i++, o += 4) {
-      const x = (i + 0.5) * g;
-      im.data[o] = (0.7 - 0.62 * clamp(-hollow.at(x, y) / deep) ** 0.62) * 255;
-      im.data[o + 1] = quiet(f, x, y) * 255;
-      im.data[o + 2] = quiet(b, x, y) * 255;
+      const x = (i + 0.5) * g, inside = -hollow.at(x, y);
+      im.data[o] = (0.7 - 0.62 * clamp(inside / deep) ** 0.62) * 255;
+      im.data[o + 1] = quiet(inside > g ? b : f, x, y) * 255;   // this grid is coarse: what spills over the edge must fall into the shaft
+      im.data[o + 2] = y < night ? day(x, y) * 255 : 0;
       im.data[o + 3] = 255;
     }
   }
@@ -54,9 +58,10 @@ function coarseRelief({ L, hollow }: World, y0: number, y1: number, g: number): 
   return canvas;
 }
 
-/** Three nested shapes, higher towards the middle, are enough for the light to turn round. */
+/** A few nested shapes, higher towards the middle, are enough for the light to turn round. They stand close, so they are kept low, or they would
+ * throw each other into blotches of shadow. */
 function spikeHeight(c: Ctx, s: Spike) {
-  for (const [f, v] of s.back ? [[1, 0.34], [0.72, 0.42], [0.4, 0.48]] : [[1, 0.62], [0.72, 0.76], [0.4, 0.88]]) {
+  for (const [f, v] of s.back ? [[1, 0.34], [0.72, 0.42], [0.4, 0.48]] : [[1, 0.6], [0.84, 0.66], [0.67, 0.71], [0.48, 0.75], [0.26, 0.78]]) {
     const w = s.w * f, bow = s.lean * 0.5;
     c.fillStyle = height(v); c.beginPath(); c.moveTo(s.x - w, s.y);
     c.quadraticCurveTo(s.x - w * 0.5 + bow, s.y + s.len * 0.55, s.x + s.lean, s.y + s.len * (0.9 + 0.1 * f));

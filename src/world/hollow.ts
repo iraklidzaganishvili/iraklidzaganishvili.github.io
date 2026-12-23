@@ -1,4 +1,4 @@
-/** Where there is no rock: the shaft, the old passages, the hall and the last chamber, as one signed distance field. */
+/** Where there is no rock: the shaft, the old passages, the gallery of the rope, the hall and the last chamber, as one signed distance field. */
 import { clamp, fbm, hash, lerp, noise, smooth } from './noise';
 import type { Layout } from './geom';
 import { bank, nearShore } from './camp-ground';
@@ -39,22 +39,42 @@ function shaft(L: Layout, mouth: number, k: number): Capsule[] {
   return out;
 }
 
-/** An old dry passage at the right that finds its own way down, where the window is wide enough to leave it room beside the text. */
-function dryPassage(L: Layout, k: number): Capsule[] {
-  const free = clamp((L.W - L.col - 600) / 430);
+/** A string of capsules through points of x, y and radius. */
+function passage(points: [x: number, y: number, r: number][]): Capsule[] {
+  return points.slice(1).map(([bx, by, rb], i) => { const [ax, ay, ra] = points[i]; return capsule(ax, ay, ra, bx, by, rb); });
+}
+
+/**
+ * What lies to the right of the text, where the window leaves room: an old waterway comes in from the edge of the page
+ * and goes out through the roof of the hall. In a wide window it opens into the gallery where the rope of the weeks hangs.
+ */
+function sidePassage(L: Layout, k: number): Capsule[] {
+  const { W, weeks } = L, free = clamp((W - L.col - 600) / 430);
   if (L.phone || free < 0.5) return [];
-  const { W } = L, top = L.beds[L.beds.length - 1] + 90, bottom = L.hall[0] - 110;
-  const xs = [-90, 170, 96, 250, 150, 215, 120, 230].map(off => W - off * free), n = xs.length - 1;
-  const y = (i: number) => lerp(top, bottom, i / n), r = (i: number) => (30 + 34 * hash(i, 4, 2)) * k;
-  const out: Capsule[] = [];
-  for (let i = 0; i < n; i++) out.push(capsule(xs[i], y(i), r(i), xs[i + 1], y(i + 1), r(i + 1)));
-  out.push(capsule(xs[3], y(3), 40 * k, xs[3] - 80 * free, y(3) + 26, 14 * k));
+  // it meets the hall beside the stalactites of the rules, not between them
+  const last = W - 20, hall = L.hall[0] + 60;
+  if (!weeks) {
+    const top = L.beds[L.beds.length - 1] + 230, xs = [40, -96, -40, -150, -76, -130, -58].map(off => W + off * free), n = xs.length;
+    return passage([...xs.map((x, i): [number, number, number] => [x, lerp(top, hall - 170, i / (n - 1)), (17 + 19 * hash(i, 4, 2)) * k]), [last, hall, 15]]);
+  }
+  const { x0, x1, top, foot } = weeks, out: Capsule[] = [], R = 62, n = Math.ceil((x1 - x0) / 74);
+  // the gallery: upright capsules side by side, so its roof is a row of shallow arches
+  for (let i = 0; i <= n; i++) {
+    const x = lerp(x0 + R - 26, x1 - R + 26, i / n);
+    out.push(capsule(x, top + R - 34 - 30 * hash(i, 1, 5), R, x, foot - R + 8 * hash(i, 2, 5), R));
+  }
+  const reach = Math.max(W + 60 - x1, 120), roof = top - 40, up = Math.min(roof - L.beds[L.beds.length - 1] - 120, 560);
+  out.push(...passage([[W + 60, roof - up, 30 * k], [W - reach * 0.55, roof - up * 0.86, 22 * k], [W - reach * 0.3, roof - up * 0.6, 26 * k],
+    [x1 - 70, roof - up * 0.36, 19 * k], [x1 - 30, roof - up * 0.16, 24 * k], [x1 - 96, roof + 40, 30 * k]]));
+  const down = hall - foot;
+  out.push(...passage([[x1 - 120, foot - 40, 34 * k], [x1 - 60, foot + down * 0.2, 24 * k], [lerp(x1, last, 0.35) - 40, foot + down * 0.46, 19 * k],
+    [lerp(x1, last, 0.7), foot + down * 0.72, 22 * k], [last, hall, 16]]));
   return out;
 }
 
 export function makeHollow(L: Layout, mouth: number): Hollow {
   const { W, phone, marks } = L, rx = L.rope.x, k = phone ? 0.5 : clamp(W / 1440, 0.75, 1.2);
-  const caps = [...shaft(L, mouth, k), ...dryPassage(L, k)];
+  const caps = [...shaft(L, mouth, k), ...sidePassage(L, k)];
   if (!phone) { // two passages that leave the pit at the left
     caps.push(capsule(rx, marks[0] + 430, 44 * k, -60, marks[0] + 380, 30 * k));
     caps.push(capsule(rx, marks[2] + 250, 40 * k, -60, marks[2] + 330, 58 * k));

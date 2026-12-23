@@ -1,29 +1,56 @@
 /* The drawing is as tall as this section, so the least height is what keeps the slope clear of the three results. */
-#summit { min-height: max(100svh, 51rem); padding: clamp(2.4rem, 6.6vh, 4.6rem) var(--edge) 0 calc(var(--edge) + 16px); }
+#summit { min-height: max(100svh, 54rem); padding: clamp(1.9rem, 5.6vh, 4.6rem) var(--edge) 0 calc(var(--edge) + 16px); }
 h1 { font-size: clamp(3rem, 5.35vw, 5.6rem); letter-spacing: -.018em; line-height: .98; white-space: nowrap; }
 .hero { width: fit-content; }
-.geo { font-family: Georgian, 'Noto Serif Georgian', Sylfaen, serif; font-size: clamp(1.9rem, 2.75vw, 2.9rem); line-height: 1.2; margin-top: .55rem; letter-spacing: .01em; }
-.lead { font-size: clamp(1.5rem, 1.95vw, 1.95rem); line-height: 1.22; font-weight: 500; max-width: 33rem; margin-top: 1.5rem; text-wrap: balance; }
-.second { max-width: 32rem; margin-top: .8rem; }
-.results { max-width: 25rem; margin-top: 2.2rem; display: grid; gap: .8rem; font-size: 1.125rem; line-height: 1.34; text-wrap: pretty; }
+.geo { font-family: Georgian, 'Noto Serif Georgian', Sylfaen, serif; font-size: clamp(1.75rem, 2vw, 1.875rem); line-height: 1.2; margin-top: .5rem; letter-spacing: .01em; }
+.lead { font-size: clamp(1.5rem, 1.95vw, 1.95rem); line-height: 1.22; font-weight: 500; margin-top: 1.3rem; text-wrap: balance; }
+.second { max-width: 33rem; margin-top: .6rem; font-size: 1.125rem; line-height: 1.4; text-wrap: pretty; }
+.links li:not(:first-child) a { min-width: 44px; }
 
-@media (max-width: 1100px) and (min-width: 761px) { .results { max-width: 22.5rem; } }
-@media (max-width: 1000px) and (min-width: 761px) { #summit { min-height: max(100svh, 60rem); } .results { max-width: 22rem; } }
+/* what he did, as large as the text of the page; the words that say it are the links */
+.results { max-width: 27rem; margin-top: 1.6rem; display: grid; gap: .7rem; font-size: 1.25rem; line-height: 1.3; text-wrap: pretty; }
+.results a { font-weight: 500; }
+
+/* a narrower window has the cliff nearer to the words, so the mountain stands lower */
+@media (max-width: 1160px) and (min-width: 1001px) { #summit { min-height: max(100svh, 64rem); } .results { max-width: 22.5rem; gap: .55rem; margin-top: 1.2rem; line-height: 1.27; text-wrap: balance; } }
+@media (max-width: 1000px) and (min-width: 761px) { #summit { min-height: max(100svh, 60rem); } .results { max-width: 24rem; } }
 @media (max-width: 760px) {
-  #summit { min-height: max(100svh, 43rem); padding: 1.7rem var(--edge) 0; }
+  #summit { min-height: max(100svh, 43rem); padding: 1.4rem var(--edge) 0; }
   .hero { width: auto; }
   h1 { font-size: clamp(2.5rem, 13.2vw, 3.5rem); white-space: normal; line-height: .96; }
-  .geo { font-size: clamp(1.45rem, 7.3vw, 1.9rem); margin-top: .45rem; }
-  .lead { font-size: 1.38rem; margin-top: .85rem; }
-  .second { margin-top: .5rem; font-size: 1.0625rem; line-height: 1.33; }
-  .results { margin-top: .75rem; gap: .5rem; font-size: 1.0625rem; line-height: 1.28; max-width: none; }
+  .geo { font-size: clamp(1.4rem, 6.4vw, 1.75rem); margin-top: .4rem; }
+  .lead { font-size: 1.38rem; margin-top: .7rem; }
+  .second { margin-top: .45rem; font-size: 1rem; line-height: 1.32; }
+  .results { margin-top: .6rem; gap: .5rem; font-size: 1.125rem; line-height: 1.26; max-width: none; text-wrap: balance; }
 }
+@media (max-width: 350px) { .links { column-gap: .6rem; } }
 
-/* people walking along the ridge */
-.walker { position: absolute; left: 0; top: 0; width: 8px; height: 14px; margin: -14px 0 0 -4px; overflow: visible; offset-rotate: 0deg; animation: walk 1500s linear infinite; }
-.walker .a { animation: step 1.1s steps(2, jump-none) infinite; }
-.walker .b { animation: step 1.1s steps(2, jump-none) infinite reverse; }
-.idle .walker, .idle .walker * { animation-play-state: paused; }
-@keyframes walk { to { offset-distance: 100%; } }
-@keyframes step { from { opacity: 1; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .walker, .walker * { animation: none !important; } }
+/* The arrival (src/parts/arrival.ts): a pen, a broad brush, then the painting. Every stroke says when it starts and how long it takes. */
+.arrival { position: absolute; inset: 0 0 auto; }
+.arrival svg { display: block; }
+.pen, .brush, .edge { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 1.12; stroke-linejoin: round; }
+.brush { stroke-linecap: round; }
+.pen, .edge { stroke: #17303c; }
+.edge { stroke-opacity: .82; }
+.pen { animation: stroke var(--takes) cubic-bezier(.39, .575, .565, 1) var(--at) forwards; }
+.brush { animation: stroke var(--takes) cubic-bezier(.3, .1, .4, 1) var(--at) forwards; }
+.edge { animation: stroke var(--takes) cubic-bezier(.3, .1, .4, 1) var(--at) forwards; }
+.depth { opacity: 0; animation: appear .9s .4s forwards; }
+.arrival.done { opacity: 0; transition: opacity .5s; }
+/* until the ridge has its line the painting stays away; then trees and far mountains rise behind it, as the paper hides what is below */
+.paper { opacity: 0; transition: opacity .15s; }
+.outlined .paper { opacity: 1; }
+#world.arriving .tile { opacity: 0; transform: translateY(60px); }
+#world.outlined .tile.in { opacity: 1; transform: none; transition: opacity .55s, transform .75s cubic-bezier(.16, 1, .3, 1); }
+@keyframes stroke { to { stroke-dashoffset: 0; } }
+@keyframes appear { to { opacity: 1; } }
+
+/* the group on the ridge (src/parts/hikers.ts); the edge of `.hiker` is the ground, below it they are behind the mountain */
+.hikers { position: absolute; }
+.hiker { position: absolute; left: 0; top: 0; overflow: hidden; will-change: transform; }
+.who { height: 100%; }
+.who i { position: absolute; inset: 0 auto 0 0; background: var(--legs) 0 0 / 100% 100%; }
+.walker { position: absolute; inset: 0; width: 100%; height: 100%; }
+.waiting .who { translate: 0 110%; }
+.rising .who { animation: rise .42s cubic-bezier(.2, .8, .3, 1.15) var(--late) backwards; }
+@keyframes rise { from { translate: 0 110%; } }
