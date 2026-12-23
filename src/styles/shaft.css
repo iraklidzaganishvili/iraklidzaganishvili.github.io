@@ -54,17 +54,11 @@
 .line { position: absolute; inset: 0; pointer-events: none; }
 .line canvas { will-change: transform; }
 
-/* The caver. --power is his lamp; when the rope is cut it goes out and he wonders where the rest of the rope went. */
+/* The caver, drawn and moved by caver.ts. --power is his lamp: it goes out when the rope is cut. */
 .climber { position: absolute; left: 0; top: 0; width: 84px; height: 104px; margin: -40px 0 0 -42px; overflow: visible; will-change: transform; pointer-events: none; }
-.climber .body { filter: brightness(calc(.6 + .4 * var(--power, 1))); }
-.climber .glow { opacity: var(--power, 1); }
-.climber .bulb { fill-opacity: calc(.15 + .85 * var(--power, 1)); }
-.climber .head { transform-origin: 30px 29px; transition: transform .5s .5s; }
-.climber .puzzled { opacity: 0; transform-origin: 17px 32px; }
-.climber.stuck .head { transform: rotate(32deg); }
-.climber.stuck .brake { opacity: 0; transition: opacity 0s .9s; }
-.climber.stuck .puzzled { opacity: 1; transition: opacity 0s .9s; animation: scratch .34s 1.3s 5 alternate ease-in-out; }
-@keyframes scratch { to { transform: rotate(-9deg); } }
+.climber.dim .body { filter: brightness(calc(.6 + .4 * var(--power))); }
+.climber.dim .glow { opacity: var(--power); }
+.climber.dim .bulb { fill-opacity: calc(.15 + .85 * var(--power)); }
 
 /* The tag on him: how far into the run he is. It hangs in the shaft at his left; on a phone there is only the margin
    of the rope, so there it is small, over his head, and says the time alone. */
@@ -90,8 +84,5 @@
   .tag b:empty, .tag span { display: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .climber .head, .climber.stuck :is(.brake, .puzzled) { transition: none; animation: none; }
-}
 /* without the drawing there is no rope to point at */
 html:not(.js) .run :is(.scale, .drawn) { display: none; }

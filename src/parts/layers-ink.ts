@@ -36,6 +36,13 @@ export function line(points: Point[], weight: number, color: string, { closed = 
   return `<path d="${d}" fill="${color}"/>`;
 }
 
+/** One short stroke, thick in the middle and pointed at both ends, bowed sideways by `bow`. Many of them go into one `marks`. */
+export function mark([ax, ay]: Point, [bx, by]: Point, weight: number, bow = 0): string {
+  const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l, ny = (bx - ax) / l, mx = (ax + bx) / 2 + nx * bow, my = (ay + by) / 2 + ny * bow;
+  return `M${at([ax, ay])}Q${at([mx + nx * weight, my + ny * weight])} ${at([bx, by])}Q${at([mx - nx * weight, my - ny * weight])} ${at([ax, ay])}z`;
+}
+export const marks = (strokes: string[], color: string) => `<path d="${strokes.join('')}" fill="${color}"/>`;
+
 /** The straight sides between these corners as a chisel leaves them: a point about every `step` px, up to `rough` px off the line. */
 export function chiselled(corners: Point[], rough: number, step: number, seed: number): Point[] {
   const out: Point[] = [];

@@ -4,6 +4,7 @@ import { rockDetail } from './detail';
 import { decodeDem, type Dem, type Layout } from './geom';
 import { paintRelief } from './relief';
 import { paintTile } from './tile';
+import { wallBeside } from './wall';
 import { buildWorld, digCave } from './world';
 
 export type ToWorker = { id: number; layout: Layout; tile: number; order: number[]; lamp: boolean; demUrl: string };
@@ -14,6 +15,7 @@ export interface Drawn {
   stretch: number;                    // how many times the ridge is stretched upwards
   trail: number[];                    // x,y,x,y... along the ground
   rules: { x: number; y: number; len: number; w: number; lean: number; group: number }[];   // one stalactite per rule, root at x,y
+  wall: number[];                     // from the rope to the rock at its right, every WALL_STEP px from the mouth down
 }
 export type FromWorker = { id: number } & (
   | { type: 'drawn'; drawn: Drawn }
@@ -58,7 +60,7 @@ async function paint({ id, layout: L, tile, order, lamp, demUrl }: ToWorker) {
   digCave(w);
   const trail: number[] = [];
   for (let x = 0; x <= L.W; x += 6) trail.push(x, w.surf(x));
-  post({ type: 'drawn', id, drawn: { mouth: w.mouth, stretch: w.V.sy / (w.V.W / (w.V.u1 - w.V.u0)), trail, rules: w.rules.map(({ x, y, len, w, lean, group }) => ({ x, y, len, w, lean, group: group! })) } });
+  post({ type: 'drawn', id, drawn: { mouth: w.mouth, stretch: w.V.sy / (w.V.W / (w.V.u1 - w.V.u0)), trail, rules: w.rules.map(({ x, y, len, w, lean, group }) => ({ x, y, len, w, lean, group: group! })), wall: wallBeside(w) } });
 
   let relief = !lamp;
   for (const i of order) {

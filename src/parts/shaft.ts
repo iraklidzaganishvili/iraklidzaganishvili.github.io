@@ -2,8 +2,8 @@
  * ImageBuilder: the rope is one run of the build, to scale. The caver is the build: he goes down with the page, and the
  * tag on him says how far into the run he is. shaft-interlock.ts lets the visitor cut the rope, shaft-line.ts draws it.
  */
-import { climber } from '../figures';
 import { stage } from '../stage';
+import { Caver } from './caver';
 import { Interlock } from './shaft-interlock';
 import { Line } from './shaft-line';
 
@@ -17,17 +17,16 @@ const HELMET = [1.5, 1.14, .74] as const;
 
 const helmet = stage.light({ x: 0, y: 0, r: 0, color: [...HELMET] });
 const line = new Line(helmet), interlock = new Interlock(line);
-const caver = climber(), tag = document.createElement('div'), hours = document.createElement('b'), minutes = document.createElement('b'), doing = document.createElement('span');
+const caver = new Caver(), tag = document.createElement('div'), hours = document.createElement('b'), minutes = document.createElement('b'), doing = document.createElement('span');
 tag.className = 'tag';
-caver.style.transform = 'translateX(-200px)';  // out of sight until there is a rope
+caver.el.style.transform = 'translateX(-200px)';  // out of sight until there is a rope
 tag.append(hours, minutes, doing);
-stage.world.append(tag, caver);
+stage.world.append(tag, caver.el);
 
 let top = 0, bottom = 0;                         // how far the caver can go
 let start = 0, scale = 1;                        // y where the run starts, px per second
-let y = NaN, speed = 0;
-const jerk = { y: 0, vy: 0, turn: 0, vturn: 0 }; // he bounces when the rope is cut, and settles
-interlock.onJerk = strength => { jerk.vy -= 190 * strength; jerk.vturn += 150 * strength; };
+let y = NaN;
+interlock.onJerk = strength => caver.jerk(strength);
 
 stage.add({
   measure(L) {
@@ -53,6 +52,7 @@ stage.add({
 
   drawn(d) {
     const L = stage.layout, lock = stage.box($('.lock'));
+    caver.wall = d.wall; caver.mouth = d.mouth;
     top = d.mouth + 44; bottom = L.rope.bottom - (L.phone ? 24 : 46);
     const spots = [0, 1, 2, 3].map(i => lock.y + lock.h * (0.2 + 0.24 * i)), [, , from, to] = L.marks;
     const every = L.phone ? 17 : 22, safe: number[] = [];
@@ -70,37 +70,32 @@ stage.add({
     const L = stage.layout, goal = interlock.hold ?? Math.min(bottom, Math.max(top, f.y + f.vh * .47)), was = y || goal;
     y = stage.reduced || isNaN(y) ? goal : y + (goal - y) * (1 - Math.exp(-f.dt * (interlock.hold ? 14 : 7)));
     if (Math.abs(goal - y) < .4) y = goal;
-    caver.classList.toggle('down', y >= bottom);       // off the rope: the figure at the camp stands there now
-    speed += ((y - was) / f.dt - speed) * .1;
-    const moving = interlock.frame(f, y), bouncing = bounce(f.dt);
+    const moving = interlock.frame(f, y);
     line.draw(f, interlock.scene, moving || y !== was);
 
-    const sway = stage.reduced ? 0 : Math.max(-9, Math.min(9, speed * -.007)) + jerk.turn, at = y + jerk.y;
-    caver.style.transform = `translate(${L.rope.x}px,${at.toFixed(1)}px) rotate(${sway.toFixed(2)}deg)`;
-    helmet.x = L.rope.x + (L.phone ? 4 : 10); helmet.y = at - (L.phone ? 12 : 24);
+    const unit = L.phone ? 44 / 84 : 1;
+    const alive = caver.frame({
+      now: f.now, dt: f.dt, y, bottom, unit, stuck: interlock.stopped, seen: y > f.y - 90 && y < f.y + f.vh + 90,
+      pointer: { x: (f.lamp.x - L.rope.x) / unit, y: (f.lamp.y - y) / unit },
+    });
+    caver.el.classList.toggle('down', caver.standing);  // off the rope: the figure at the camp stands there now
+    const at = y + caver.bob;
+    caver.el.style.transform = `translate(${L.rope.x}px,${at.toFixed(1)}px)`;
+    helmet.x = L.rope.x + caver.lamp.x; helmet.y = at + caver.lamp.y;
     light(interlock.power);
-    clock((y - start) / scale, at, sway);
-    return moving || bouncing || y !== goal || Math.abs(speed) > 6;
+    clock((y - start) / scale, at, caver.sway);
+    return moving || alive || y !== goal;
   },
 });
-
-/** two damped springs: up and down, and round his hand on the rope */
-function bounce(dt: number): boolean {
-  if (stage.reduced) return false;
-  jerk.vy += (-260 * jerk.y - 9 * jerk.vy) * dt; jerk.y += jerk.vy * dt;
-  jerk.vturn += (-60 * jerk.turn - 2.6 * jerk.vturn) * dt; jerk.turn += jerk.vturn * dt;
-  if (Math.abs(jerk.y) + Math.abs(jerk.turn) + Math.abs(jerk.vy) * .1 + Math.abs(jerk.vturn) * .1 > .1) return true;
-  jerk.y = jerk.vy = jerk.turn = jerk.vturn = 0;
-  return false;
-}
 
 let lit = -1;
 function light(power: number) {
   if (power === lit) return;
   lit = power;
   helmet.color = [HELMET[0] * power, HELMET[1] * power, HELMET[2] * power];
-  caver.style.setProperty('--power', String(power));
-  caver.classList.toggle('stuck', interlock.stopped);
+  caver.el.style.setProperty('--power', String(power));
+  caver.el.classList.toggle('dim', power < 1);
+  caver.el.classList.toggle('stuck', interlock.stopped);
 }
 
 function clock(s: number, at: number, sway: number) {

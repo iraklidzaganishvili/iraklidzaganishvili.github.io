@@ -1,6 +1,6 @@
 /** The demo robot in the yellow layer lifts its arm once when the lamp, the pointer or a finger comes to it. */
-import { robot } from '../figures';
 import { stage, type Rect } from '../stage';
+import { robot } from './layers-robot-drawing';
 
 const figure = document.querySelector<HTMLElement>('.robot')!, drawing = robot();
 figure.append(drawing);

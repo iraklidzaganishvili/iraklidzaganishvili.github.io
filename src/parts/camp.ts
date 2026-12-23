@@ -94,7 +94,7 @@ function setUp(L: Layout) {
   }
 }
 /** the lamp on his helmet, as shaft.ts has it */
-const hisLight = (L: Layout) => ({ x: L.rope.x + 10 * size, y: L.rope.bottom - (L.phone ? 36 : 70), r: L.phone ? 150 : 340, color: [1.5, 1.14, .74] });
+const hisLight = (L: Layout) => ({ x: L.rope.x + 17 * size, y: L.rope.bottom - (L.phone ? 41 : 79), r: L.phone ? 150 : 340, color: [1.5, 1.14, .74] });
 
 function begin() {
   if (water !== undefined && !water?.lost) return;
