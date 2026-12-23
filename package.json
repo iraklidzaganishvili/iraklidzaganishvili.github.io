@@ -1,0 +1,27 @@
+{
+  "name": "personal-site",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "node scripts/provenance.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "verify": "vite build --config vite.verify.config.ts && node .verify/verify.js",
+    "rules": "node scripts/rule-list.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/faculty-glyphic": "^5.3.1",
+    "@fontsource/noto-serif-georgian": "^5.3.2",
+    "@types/js-yaml": "^4.0.9",
+    "pngjs": "^7.0.0",
+    "subset-font": "^2.10.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "js-yaml": "^4.3.3"
+  }
+}

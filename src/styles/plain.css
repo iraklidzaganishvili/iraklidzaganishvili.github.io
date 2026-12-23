@@ -1,0 +1,44 @@
+/* Without the drawing. No script: the layers become plain bands of the same colours, and only what needs a script is gone. */
+html:not(.js) :is(#world, #level, .rule, .hall, .lock, .try, .status, .traces, .marks, .shore, #all-rules) { display: none; }
+html:not(.js) :is(#summit, .bed, #imagebuilder, #winstride, #bugs, #bottom, #foot) { background: var(--b); box-shadow: 0 0 0 100vmax var(--b); clip-path: inset(0 -100vmax); }
+html:not(.js) {
+  #summit { --b: #cfe2e8; min-height: 0; padding-bottom: 4rem; }
+  #projects { padding-top: 0; }
+  #app { --b: #344d5c; }
+  #hiker { --b: #b4c0a4; }
+  #robotics { --b: #dfbd77; }
+  #imagebuilder { --b: #d9caaf; padding-bottom: 4rem; }
+  #imagebuilder :is(.s3, .s4, .s5, .review, .built) { color: var(--ink); }
+  .stages::before { height: 0; }
+  .s3 { min-height: 0; }
+  #winstride { --b: #2c3a35; padding-bottom: 1rem; }
+  #bugs { --b: #2c3642; padding-bottom: 5rem; }
+  #bottom { --b: #3a2a19; padding-top: 5rem; padding-bottom: 5rem; }
+  #timeline li::after { display: none; }
+  .lake { height: auto; padding-top: 3rem; }
+  #timeline { margin-right: 0; }
+  #foot { --b: #2b221c; }
+}
+/* The visitor's own few colours. What says something only by its background needs a line, or keeps its colour. */
+@media (forced-colors: active) {
+  #world { display: none; }
+  #level summary { border: 1px solid; }
+  .gauge, .gauge i { forced-color-adjust: none; }
+  #level .gauge { color: CanvasText; }           /* its ticks are drawn in the colour of the text */
+  [aria-pressed='true'] { outline: 3px solid Highlight; outline-offset: -4px; }
+}
+@media print {
+  .shore { display: none; }
+  .lake { height: auto; padding-top: 2rem; }
+  #world, #level, .rule, .hall, .lock, .run .try, .run .status, .traces, .how, .marks { display: none; }
+  body, body * { color: #000 !important; }
+  .prints { flex-wrap: wrap; overflow: visible; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, li { break-inside: avoid; }
+  /* on the screen these heights are the thickness of the rock and the length of the rope */
+  #summit, .stages li, .bed { min-height: 0; }
+  .stages { display: block; }
+  .stages::before { display: none; }
+  #projects { padding-top: 1rem; }
+  .bed { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+}

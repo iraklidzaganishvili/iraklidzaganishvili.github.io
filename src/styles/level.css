@@ -1,0 +1,24 @@
+/* A gauge in the free rock left of the rope: six levels as ticks, the red bead is you. It comes when the summit's text
+   has left that corner. On a phone it is only the gauge, inside the margin of the rope, so it never lies on text. */
+#level { position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 10; font-weight: 500; font-size: 1.0625rem; visibility: hidden; opacity: 0; transition: opacity .2s, visibility 0s .2s; }
+#level.on { visibility: visible; opacity: 1; transition: opacity .2s; }
+#level summary { list-style: none; text-decoration: none; font-weight: 500; display: flex; gap: .6rem; align-items: center; min-height: 44px; padding: .2rem .8rem .2rem .55rem; border-radius: 3px; background: #f6f8f4; color: var(--ink); box-shadow: 0 0 0 1px rgb(20 48 61 / .22); }
+#level summary::-webkit-details-marker { display: none; }
+#level.deep summary { background: #241c18; color: var(--chalk); box-shadow: 0 0 0 1px rgb(243 234 219 / .32); }
+
+.gauge { position: relative; width: 14px; height: 32px; background: linear-gradient(currentColor, currentColor) 50% 0 / 1.5px 100% no-repeat, repeating-linear-gradient(currentColor 0 1.5px, transparent 1.5px 6.1px) 50% 0 / 9px 100% no-repeat; }
+.gauge i { position: absolute; left: 2px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 1.5px #f6f8f4; }
+#level.deep .gauge i { background: #ec6a4d; box-shadow: 0 0 0 1.5px #241c18; }
+
+#level ol { position: absolute; left: 0; bottom: calc(100% + 8px); min-width: 11.5rem; padding: .5rem 0; background: #f6f8f4; color: var(--ink); border-radius: 3px; box-shadow: 0 0 0 1px rgb(20 48 61 / .22); }
+#level li a { display: block; padding: .32rem 1rem; text-decoration: none; }
+#level li a:hover { background: #dbe7e8; }
+#level li a[aria-current] { font-weight: 700; }
+#level .res { border-top: 1px solid rgb(20 48 61 / .2); margin-top: .35rem; padding-top: .35rem; }
+
+@media (max-width: 760px) {
+  #level { left: 3px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  #level summary { width: 44px; min-height: 52px; padding: 0; justify-content: center; }
+  #level .here { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #level li a { padding: .65rem 1rem; }
+}

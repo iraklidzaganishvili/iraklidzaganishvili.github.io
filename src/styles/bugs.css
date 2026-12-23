@@ -1,0 +1,30 @@
+/* Text at the left, the marks in the wall at the right with their sentence, and under them the other system. */
+#bugs { padding: 5.2rem var(--edge) 0 var(--col); color: var(--chalk); display: grid; grid-template-columns: minmax(0, 32rem) minmax(0, 26rem); grid-template-rows: auto 1fr; gap: 1.9rem clamp(2rem, 4.4vw, 5rem); }
+#bugs .text { grid-row: 1 / 3; }
+.reviewed { margin-top: .5rem; }
+/* reserved for the 33 marks; the canvas in it is a little larger, so that a stroke never ends at an edge */
+.marks { position: relative; height: 12.4rem; }
+.marks canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reviewed figcaption { margin-top: .9rem; }
+.memory { grid-column: 2; }
+.reviewed figcaption, .memory { max-width: var(--measure); }
+
+/* on a wide screen the marks go on to the right edge of the page, like the photos and the timeline under them */
+@media (min-width: 1361px) {
+  #bugs { grid-template-columns: minmax(0, clamp(32rem, 28.4vw, 34rem)) minmax(0, 1fr); }
+  .marks { height: clamp(12.4rem, 12vw, 14.4rem); }
+}
+@media (max-width: 1100px) and (min-width: 761px) { .marks { height: 10rem; } }
+@media (max-width: 900px) and (min-width: 761px) {
+  #bugs { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  #bugs .text { grid-row: auto; }
+  .marks { max-width: 26rem; }
+  .memory { grid-column: 1; }
+}
+@media (max-width: 760px) {
+  #bugs { display: block; padding-top: 4rem; }
+  .reviewed { margin-top: 1.5rem; }
+  .marks { height: 7.6rem; }
+  .reviewed figcaption { margin-top: .6rem; }
+  .memory { margin-top: 1.3rem; }
+}

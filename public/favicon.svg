@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <clipPath id="tile"><rect width="32" height="32" rx="6"/></clipPath>
+    <clipPath id="ridge"><path d="M-1 21 4 15l2 1L12 3l5 7 4 1 5 6 7 6v10H-1z"/></clipPath>
+    <radialGradient id="lamp" cx="22" cy="25" r="8" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#ffe0a0"/><stop offset=".45" stop-color="#d08d45"/><stop offset="1" stop-color="#2a1b12"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path fill="#bcd6e2" d="M0 0h32v32H0z"/>
+    <g clip-path="url(#ridge)">
+      <path fill="#fff" d="M0 0h32v32H0z"/>
+      <path fill="#46647c" d="M0 14q7 1 12-4 11 1 20 9v13H0z"/>
+      <path fill="#e4b865" d="M0 19q7 1 12-4 11 1 20 9v8H0z"/>
+      <path fill="#b9593f" d="M0 24q7 1 12-4 11 1 20 9v3H0z"/>
+      <path fill="url(#lamp)" d="M20 8h4v11c4 0 6 3 9 3v11H8c1-4 4-6 7-7 3-2 5-3 5-6z"/>
+    </g>
+  </g>
+</svg>

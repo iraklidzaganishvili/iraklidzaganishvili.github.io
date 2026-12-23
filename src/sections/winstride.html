@@ -1,0 +1,74 @@
+<section id="winstride" aria-labelledby="h-winstride">
+  <div class="intro" data-calm>
+    <h2 id="h-winstride">WinStride</h2>
+    <p>In the Collegiate Cyber Defense Competition you get a network of real servers, and professional attackers try to take it from you. As a freshman I led the Windows side for UMass Lowell, and we won the 2026 Northeast regional.</p>
+    <p>WinStride is the platform we ran, built by my teammate Ofir and me. It collects the Windows logs and checks them against 130 detection rules, inside the browser. I led the development and built the dashboards and the detection engine.</p>
+  </div>
+
+  <!--
+    The attacks and what they set off. The 130 stalactites hang in .fringe, one per rule. In a wide window they hang over
+    everything; in a narrow one the ceiling comes between the buttons and the verdict, so cause and effect share a screen.
+  -->
+  <div class="hall">
+    <div class="ask" data-calm="150">
+      <h3>Try an attack</h3>
+      <p>The network is made up, but the engine is WinStride's own, running in this page. Each stalactite is one of its 130 rules. The rules that catch your attack light up.</p>
+    </div>
+    <div class="attacks" role="group" aria-label="Launch an attack" data-calm="150">
+      <button type="button" data-attack="spray"><b>Password spray</b> <span>One common password, tried on many accounts</span></button>
+      <button type="button" data-attack="roast"><b>Kerberoasting</b> <span>Gets passwords by cracking service tickets</span></button>
+      <button type="button" data-attack="dcsync"><b>DCSync</b> <span>Poses as a domain controller to copy passwords</span></button>
+      <button type="button" data-attack="pth"><b>Pass-the-hash</b> <span>Logs on with a stolen hash, no password</span></button>
+      <button type="button" data-attack="encoded"><b>Encoded PowerShell</b> <span>Hides a download in a scrambled command</span></button>
+      <p class="does" aria-hidden="true">No attack runs until you pick one.</p>
+    </div>
+
+    <div class="fringe"></div>
+
+    <div class="result" data-calm="150">
+      <div class="verdict">
+        <p class="now"><b>All quiet.</b> <span>Nothing has happened yet.</span></p>
+        <p class="said" role="status"></p>
+      </div>
+      <ul class="fired" aria-label="Rules that fired"></ul>
+      <p class="more"><button type="button" class="open-bench" aria-expanded="false" aria-controls="bench">See why, and try to break it</button></p>
+      <ol class="events" aria-label="Events"></ol>
+      <p class="cost"></p>
+    </div>
+    <p class="rule" hidden><b></b><span></span></p>
+  </div>
+
+  <!-- One attack taken apart. src/parts/winstride-bench.ts fills it when it is opened. -->
+  <div id="bench" class="bench" data-calm hidden>
+    <div class="answer">
+      <p role="status"></p>
+      <button type="button" class="put-back" hidden>Put everything back</button>
+    </div>
+    <div class="reason">
+      <h3 tabindex="-1">Why it fired</h3>
+      <p class="why"></p>
+      <ul class="notes"></ul>
+    </div>
+    <fieldset class="change"><legend></legend><div class="options"></div><p></p></fieldset>
+    <div class="event">
+      <h4>The event</h4>
+      <p>Change any value and the engine runs again.</p>
+      <div class="picker" role="group" aria-label="Events of this attack"></div>
+      <div class="fields"></div>
+      <details><summary></summary><div class="fields rest"></div></details>
+    </div>
+    <div class="text">
+      <h4>The rule</h4>
+      <p>Lit lines are true for this event. Change the text and the engine reads it again.</p>
+      <div class="picker" role="group" aria-label="Rules"></div>
+      <div class="plate"><div class="line-marks" aria-hidden="true"></div><textarea wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Rule text"></textarea></div>
+      <p class="about"></p>
+      <p class="foot"><button type="button" class="whole" aria-pressed="false">Show the whole file</button> <button type="button" class="close-bench">Close</button></p>
+    </div>
+  </div>
+
+  <div class="after" data-calm>
+    <p>It also took 2nd place at the UMass Lowell 2026 project showcase. Built with React, TypeScript, C#/.NET and SQLite, open source under <span class="nobreak">GPL-3.0</span>. <a href="https://github.com/Ofish-Ofish/WinStride">Code on GitHub</a></p>
+    <details id="all-rules"><summary>Read all 130 rules as a list</summary><div class="rulelist"></div></details>
+  </div>
+</section>

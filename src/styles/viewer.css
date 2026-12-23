@@ -1,0 +1,18 @@
+/* The large view of a screenshot or a photo (src/parts/viewer.ts). */
+.viewer { margin: auto; border: 0; padding: 0; background: none; color: var(--chalk); max-width: 100vw; max-height: 100dvh; overflow: visible; }
+.viewer:focus { outline: none; }
+.viewer::backdrop { background: rgb(18 13 11 / .96); }
+.viewer img { display: block; width: auto; height: auto; max-width: min(94vw, 1100px); max-height: calc(100dvh - 9.5rem); margin: 0 auto; border-radius: 3px; }
+.viewer figcaption { text-align: center; padding: .8rem 1rem 0; }
+.viewer .tools { display: flex; justify-content: center; gap: .6rem; padding: .9rem 1rem 0; }
+.viewer [hidden] { display: none; }
+
+/* viewer.ts moves the picture. Meanwhile the page behind it fades, and the words come only when it is dark: never text on text. */
+@media (prefers-reduced-motion: no-preference) {
+  .viewer[open]::backdrop { animation: viewer-in .26s ease-out; }
+  .viewer[open] :is(figcaption, .tools) { animation: viewer-in .16s .2s ease-out backwards; }
+  .viewer.leaving::backdrop { animation: viewer-out .22s ease-out forwards; }
+  .viewer.leaving :is(figcaption, .tools) { animation: viewer-out .06s ease-out forwards; }
+}
+@keyframes viewer-in { from { opacity: 0; } }
+@keyframes viewer-out { to { opacity: 0; } }

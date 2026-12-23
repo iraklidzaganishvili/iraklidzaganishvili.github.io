@@ -1,0 +1,45 @@
+<section id="imagebuilder" aria-labelledby="h-imagebuilder">
+  <div class="intro" data-calm>
+    <h2 id="h-imagebuilder">ImageBuilder</h2>
+    <p class="sub">By hand, a release of secured Windows took 3 to 4 weeks of engineer time, testing included. Now it takes 10 minutes of review.</p>
+    <p>The test machines my group makes at Teradyne ship with a locked-down version of Windows that has to meet US Department of Defense security rules (DISA STIG). Those images were built by hand, about 150 manual steps per release.</p>
+    <p>I'm the lead developer of ImageBuilder, the pipeline that does this work now. I rewrote all five stages of it, and it's in production. You give it Microsoft's Windows installer and it runs unattended for about five and a half hours.</p>
+  </div>
+
+  <!-- The run. data-s is how long a stage takes in seconds: the rope beside the list is cut to that scale. -->
+  <div class="run">
+    <p class="scale" data-calm>The rope is one real run, drawn to scale.</p>
+    <ol class="stages">
+      <li class="s1" data-s="9"><div data-calm>
+        <h3>No-prompt installer <span>9 s</span></h3>
+        <p>Windows waits for someone to press a key. A build machine has nobody there, so this stage removes the prompt. <span class="drawn">On this rope it is less than a pixel.</span></p>
+      </div></li>
+      <li class="s2" data-s="10560"><div data-calm>
+        <h3>Base <span>2 h 56 min</span></h3>
+        <p>Installs Windows in a virtual machine and updates it until nothing is left to update.</p>
+      </div></li>
+      <li class="s3" data-s="7080"><div data-calm>
+        <h3>Secure <span>1 h 58 min</span></h3>
+        <p>Applies the security rules, scans to check that they are met and saves the image.</p>
+        <h4>Four settings have to wait</h4>
+        <p>The security rules switch off the remote connection the build works through. So four settings are held back until the build is done with it, and then the full set is applied.</p>
+        <p class="try"><button type="button" id="cut">Apply them all at once</button> <span id="cut-note">It only breaks this drawing.</span></p>
+        <p class="status" id="cut-status" role="status"><span>The rope is the connection. The four carabiners are the settings that wait.</span></p>
+      </div>
+      <div class="lock" data-room></div></li>
+      <li class="s4" data-s="840"><div data-calm>
+        <h3>Hardware <span>14 min</span></h3>
+        <p>Adds the drivers without starting Windows, so no security setting changes. One image covers six controller boards.</p>
+      </div></li>
+      <li class="s5" data-s="900"><div data-calm>
+        <h3>Install media <span>15 min</span></h3>
+        <p>Makes the installer a technician can put on a USB drive.</p>
+      </div></li>
+    </ol>
+    <div class="review" data-s="600"><div data-calm>
+      <h3>Review <span>10 min</span></h3>
+      <p>Apart from starting the run, this is the only part that needs a person. <span class="drawn">At this scale, the 3 to 4 weeks it used to take would hang another <span id="by-hand">30 to 40 screens</span> below here. All of that rope is in the coil on the left.</span></p>
+    </div></div>
+  </div>
+  <p class="built" data-calm>Built with PowerShell, Packer, QEMU/KVM, Azure DevOps and DISM.</p>
+</section>

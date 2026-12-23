@@ -1,0 +1,100 @@
+/* What every part shares: fonts, sizes, the two vertical lines everything hangs on, links, buttons. */
+@font-face { font-family: Glyphic; src: url(/fonts/glyphic.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Alegreya Sans; font-weight: 400; src: url(/fonts/alegreya-400.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Alegreya Sans; font-weight: 500; src: url(/fonts/alegreya-500.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Alegreya Sans; font-weight: 700; src: url(/fonts/alegreya-700.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Alegreya Sans; font-weight: 700; src: url(/fonts/alegreya-700-czech.woff2) format('woff2'); font-display: swap; unicode-range: U+10D, U+11B, U+160-161; }
+@font-face { font-family: Georgian; src: url(/fonts/georgian.woff2) format('woff2'); font-display: swap; unicode-range: U+10A0-10FF; }
+
+:root {
+  /* colours */
+  --ink: #14303d;       /* text on daylight rock */
+  --chalk: #f3eadb;     /* text on dark rock */
+  --signal: #c9472f;    /* the caver, the red end of the rope */
+  --brass: #e3b562;
+
+  /* The rope hangs at --rope, all text starts at --col. src/stage.ts measures both, so the drawing follows them. */
+  --rope: clamp(150px, 15vw, 280px);
+  --col: calc(var(--rope) + clamp(150px, 13.2vw, 230px));
+  --edge: 56px;         /* free space at the right (and left of the summit text) */
+
+  /* sizes */
+  --measure: 34rem;     /* longest line of text */
+  --h-chamber: clamp(3.2rem, 4.45vw, 4.4rem);  /* ImageBuilder and WinStride */
+  --h-part: 2.25rem;                           /* every other h2 */
+  --h-step: 1.6rem;                            /* h3 */
+}
+@media (max-width: 760px) {
+  :root {
+    --rope: 24px;
+    --col: 58px;
+    --edge: 20px;
+    --h-chamber: clamp(2.3rem, 11.6vw, 2.75rem);
+    --h-part: 2rem;
+    --h-step: 1.45rem;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: #e9f0ea; }
+body { position: relative; font: 400 1.25rem/1.45 'Alegreya Sans', 'Gill Sans', 'Segoe UI', sans-serif; color: var(--ink); overflow-x: clip; }
+@media (max-width: 760px) { body { font-size: 1.1rem; line-height: 1.4; } }
+/* apart from the font shorthand on purpose: the minifier would put it first and the shorthand resets it */
+main, footer, nav { font-feature-settings: 'lnum'; }
+section { position: relative; }
+ul, ol { list-style: none; }
+
+h1, h2, h3, h4 { font-family: Glyphic, 'Optima', 'Gill Sans', sans-serif; font-weight: 400; line-height: 1.08; text-wrap: balance; }
+h2 { font-size: var(--h-part); margin-bottom: 1.05rem; letter-spacing: -.005em; }
+h3 { font-size: var(--h-step); margin-bottom: .5rem; }
+h4 { font-size: 1.3rem; margin: 1.1rem 0 .4rem; }
+#h-imagebuilder, #h-winstride { font-size: var(--h-chamber); line-height: 1; letter-spacing: -.015em; margin-bottom: 1.4rem; }
+
+p + p { margin-top: .7rem; }
+.nobreak { white-space: nowrap; }                 /* never broken over two lines */
+.text, .intro, .after { max-width: var(--measure); }
+
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+a:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 2px; }
+/* The ring lies outside the element, on the rock. Where the letters have the colour of the rock, it takes another one;
+   the level button floats over every colour of the page, so its ring lies inside. */
+.links .main:focus-visible, .skip:focus-visible { outline-color: var(--ink); }
+.contact .main:focus-visible { outline-color: var(--chalk); }
+#level summary:focus-visible { outline-offset: -5px; }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 20; background: var(--ink); color: #fff; padding: .6rem 1rem; }
+.skip:focus { top: 1rem; }
+summary { cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+
+.links { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; align-items: center; margin-top: 1.35rem; font-weight: 700; }
+.links a { display: inline-block; padding: .35rem 0; }
+.links .main { background: var(--ink); color: #fff; text-decoration: none; padding: .42rem 1.15rem .46rem; border-radius: 3px; }
+.links .main:hover { background: #0b4a63; }
+@media (max-width: 760px) {
+  .links { gap: .2rem 1.15rem; margin-top: .7rem; }
+  .links a { padding: .62rem 0; min-width: 44px; }   /* 44 px to touch */
+  .links .main { padding: .62rem 1.1rem; }
+}
+
+/* a steel plate with a brass edge, for everything in the cave you can press */
+button { font: 700 1.125rem/1.2 'Alegreya Sans', 'Gill Sans', sans-serif; color: #fff6e4; background: #2c2320; border: 1.5px solid var(--brass); border-radius: 3px; padding: .62rem 1.05rem .68rem; min-height: 44px; cursor: pointer; }
+button:hover { background: #45352a; }
+button:active { transform: translateY(1px); }
+
+/* The drawing lies behind the page in page coordinates, so it scrolls with the browser and never lags.
+   The gradient is what you see for the moment before the page is measured; stage.ts then puts the colours where the text is. */
+#world { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(#bcd6e2, #e9f0ea 7%, #d3e2e4 10%, #7d90a3 13%, #344d5c 15%, #344d5c 20%, #b4c0a4 23%, #dfbd77 28%, #d9caaf 32%, #d9caaf 41%, #2b221c 48%); }
+/* a narrow page is longer below the summit, so the first layer comes at a smaller share of it */
+@media (max-width: 1000px) { #world { background: linear-gradient(#bcd6e2, #e9f0ea 7%, #d3e2e4 8.3%, #344d5c 9.5%, #344d5c 21%, #b4c0a4 22.5%, #dfbd77 28%, #d9caaf 33%, #d9caaf 42.5%, #2b221c 45%); } }
+#world canvas { position: absolute; left: 0; display: block; }
+#world .tile { opacity: 0; transition: opacity .35s; }
+#world .tile.in { opacity: 1; }
+#world .lamp { top: 0; will-change: transform; }
+
+/* text on dark rock brightens when the lamp comes near; stage.ts sets --l */
+[style*='--l'] { color: color-mix(in srgb, #ddd0bb, #fff8ea var(--l, 0%)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #world .tile { transition: none; }
+}

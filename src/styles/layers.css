@@ -1,0 +1,107 @@
+/* Each project is a layer of rock. The padding of a .bed is the thickness of rock above and below its content:
+   the boundary drawn between two layers moves up and down by about 30 px, so keep it over 40 px. */
+#projects { padding-top: clamp(11rem, 22.5vh, 17rem); }
+.bed { display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); gap: 0 clamp(2rem, 4vw, 4.5rem); padding: 3.4rem var(--edge) 3.4rem var(--col); }
+.bed .go { font-weight: 700; display: flex; flex-wrap: wrap; gap: .2rem 1.7rem; }
+.bed svg { display: block; overflow: visible; }
+.how { text-wrap: pretty; }
+
+/* ---- the app: slabs in the wall. src/parts/layers-screens.ts cuts their edges and draws the rock around them */
+#app { color: #f1f5f3; }
+.screens { position: relative; max-width: 30rem; margin: -.65rem -2rem -.5rem 0; }
+.slabs { display: grid; grid-template-columns: 218fr 220fr; gap: 1.9rem 2rem; align-items: start; }
+.slab { position: relative; display: block; min-width: 0; cursor: zoom-in; }
+.slab img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+/* the first shows a whole screen, the other two the part that says the most, cut where no line of text is halved */
+.slab:nth-child(1) { grid-row: 1 / 3; aspect-ratio: 540 / 1170; }
+.slab:nth-child(2) { aspect-ratio: 540 / 643; }
+.slab:nth-child(2) img { object-position: 50% 75.3%; }
+.slab:nth-child(3) { aspect-ratio: 540 / 440; align-self: end; }
+.edge { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.slot { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.screens figcaption { padding-top: .9rem; font-size: 1.1rem; }
+
+/* ---- Hiker: the plate with the traces, drawn by src/parts/layers-traces.ts */
+.traces { position: relative; min-height: 21.5rem; margin: -1.1rem -1.6rem -1rem 0; max-width: 37rem; }
+.traces > *, .traces svg { position: absolute; left: 0; top: 0; }
+.trace-plate, .routes, .routes svg { width: 100%; height: 100%; }
+.trace-plate { pointer-events: none; }
+.routes { cursor: crosshair; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.routes path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* the drawing is scaled as a whole; --unit is one px of the page in its own units */
+.trace { stroke: #3d5450; stroke-width: calc(var(--unit) * 1.7px); }
+.lit { stroke: #eef1de; stroke-width: calc(var(--unit) * 1.7px); transform: translate(calc(var(--unit) * 1px), calc(var(--unit) * 1.3px)); }
+.bed-of-it { stroke: #f3f1e2; stroke-width: calc(var(--unit) * 6.5px); }
+.trace-run { stroke: currentColor; stroke-width: calc(var(--unit) * 3.2px); }
+.routes .leader { stroke: var(--ink); stroke-width: 1.2; }
+.scale-bar path { stroke: var(--ink); stroke-width: 1.6; }
+.scale-bar text { font: 500 15px 'Alegreya Sans', sans-serif; fill: var(--ink); text-anchor: middle; }
+/* a label as they lie beside a find in a museum */
+.trace-tag { pointer-events: none; width: max-content; max-width: calc(100% - 8px); padding: .2rem .55rem .3rem; background: #f6f1e1; border: 1.5px solid var(--ink); color: var(--ink); font-size: 1rem; line-height: 1.2; }
+.trace-tag b, .trace-tag span { display: block; }
+
+/* ---- the robot, drawn by src/figures.ts */
+#robotics { grid-template-columns: minmax(0, 38rem) minmax(18rem, 1fr); }
+#robotics .text { max-width: none; }
+.robot { position: relative; margin: -1.9rem -1.6rem -1.9rem 0; min-height: 14rem; }
+.dig { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shoulder { transform: rotate(30deg); }
+.elbow { transform: rotate(23deg); }
+.waves .shoulder { animation: shoulder 3.4s ease-in-out; }
+.waves .elbow { animation: elbow 3.4s ease-in-out; }
+.waves .finger.a { animation: finger-a 3.4s ease-in-out; }
+.waves .finger.b { animation: finger-b 3.4s ease-in-out; }
+.waves .led { animation: led 3.4s step-end; }
+@keyframes shoulder { 8% { transform: rotate(31.5deg); } 34%, 72% { transform: rotate(-12deg); } 90% { transform: rotate(32deg); } 95% { transform: rotate(28.5deg); } }
+@keyframes elbow { 8% { transform: rotate(24deg); } 34%, 54%, 72% { transform: rotate(-12deg); } 44%, 64% { transform: rotate(-31deg); } 90% { transform: rotate(25deg); } }
+@keyframes finger-a { 20%, 80% { transform: rotate(-24deg); } 49% { transform: rotate(6deg); } }
+@keyframes finger-b { 20%, 80% { transform: rotate(24deg); } 49% { transform: rotate(-6deg); } }
+@keyframes led { 5%, 88% { fill: #ffd873; } 95% { fill: #77868c; } }
+
+/* room for three whole screens side by side */
+@media (min-width: 1700px) {
+  .screens { max-width: 47rem; }
+  .slabs { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  .slab:nth-child(n) { grid-row: 1; aspect-ratio: 540 / 1170; }
+  .traces { max-width: 42rem; min-height: 24rem; }
+}
+/* the pictures go below the text, so the text keeps its width */
+@media (max-width: 1100px) {
+  .bed { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
+  .screens { max-width: none; margin-top: 0; }
+  .slabs { grid-template-columns: repeat(3, 1fr); gap: 2rem; align-items: end; }
+  .slab:nth-child(1) { grid-row: 1; aspect-ratio: 540 / 834; }
+  .slab:nth-child(2) { aspect-ratio: 540 / 774; }
+  .slab:nth-child(2) img { object-position: 50% 100%; }
+  .slab:nth-child(3) { aspect-ratio: 540 / 712; }
+  .traces { min-height: 0; aspect-ratio: 52 / 38; max-width: 35rem; margin: -.4rem 0 -.6rem -.5rem; }
+  #robotics { grid-template-columns: minmax(0, 1fr) 17rem; }
+}
+@media (max-width: 900px) {
+  /* one row that stands in a slot in the rock and slides sideways; the next slab looks in from the right */
+  .screens { margin-right: calc(-1 * var(--edge)); }
+  .slabs { display: flex; align-items: flex-end; gap: 1.35rem; padding: 1.05rem var(--edge) 1.25rem 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .slabs::-webkit-scrollbar { display: none; }
+  .slab { flex: none; width: 12.75rem; scroll-snap-align: start; }
+  .screens figcaption { padding-top: .55rem; }
+  #robotics { grid-template-columns: minmax(0, 1fr); }
+  .robot { min-height: 0; aspect-ratio: 360 / 254; max-width: 25rem; margin: -.4rem 0 -1.4rem; }
+}
+@media (max-width: 760px) {
+  #projects { padding-top: 15.5rem; }
+  .bed { display: block; padding-block: 2.6rem; }
+  .bed .go a { padding: .6rem 0; }
+  .screens { margin-top: 1.4rem; }
+  .traces { min-height: 17rem; aspect-ratio: auto; margin: .8rem -.6rem -.6rem -.5rem; max-width: none; }
+  .trace-tag { font-size: .95rem; }
+  .robot { margin-top: 1rem; max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* the arm stays up */
+  .shoulder { transform: rotate(-8deg); }
+  .elbow { transform: rotate(-34deg); }
+}
+
+/* without script the screenshots are plain pictures, and nothing speaks of routes that are not drawn */
+html:not(.js) .how, html:not(.js) .robot { display: none; }

@@ -1,0 +1,14 @@
+WinStride detection engine and rules
+Copyright (C) 2026 Ofir & Irakli Dzaganishvili
+Source: https://github.com/Ofish-Ofish/WinStride at commit b11695b
+Licence: GNU General Public License v3.0, see LICENSE in this folder.
+
+Every .ts and .yml file here is byte-identical to that commit. UPSTREAM.txt lists the git
+blob hash of each one and scripts/provenance.mjs checks them before every build.
+
+What this site does around the files, without editing them:
+1. engine.ts imports four React hooks for the WinStride dashboard. This site has no React,
+   so "react" resolves to src/engine/react-stub.ts. runDetections, the function used here,
+   does not call them.
+2. A rule edited by a visitor is compiled with compileSigmaYaml or compileCorrelationYaml
+   and takes the place of the original in the result (src/engine/check.ts).

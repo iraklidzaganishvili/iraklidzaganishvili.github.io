@@ -1,0 +1,115 @@
+/* The last chamber: the padding above is its roof with the stalactites. Under the timeline comes the picture that ends
+   the page: .shore is the air over the bank with the camp, .lake the water in front of it, with the address in it. */
+#bottom {
+  --drip: clamp(110px, 7.64vw, 200px);     /* from the right edge to the axis of the stalagmite */
+  --shore: clamp(13rem, 32.55vh, 31rem);
+  --lake: clamp(18.4rem, 46.5vh, 46rem);
+  padding: 8.6rem var(--edge) 0 var(--col); color: var(--chalk);
+  display: grid; grid-template-columns: minmax(0, 32rem) minmax(0, 26rem); gap: 0 clamp(2rem, 4.4vw, 5rem);
+}
+#bottom > :is(.time, .shore, .lake) { grid-column: 1 / -1; }
+
+/* four prints on two cords */
+.prints { --paper: #efe5d2; container-type: inline-size; position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-content: flex-start; align-items: flex-start; max-width: 26rem; }
+.prints li { position: relative; padding-top: 9px; }
+.prints a { display: block; position: relative; background: var(--paper); padding: 6px 6px 0; color: #33251a; text-decoration: none; font-size: 1rem; line-height: 1.55rem; transform: rotate(var(--turn)); transform-origin: 50% 0; box-shadow: 0 2px 3px rgb(12 7 4 / .5), 5px 12px 16px rgb(12 7 4 / .42); transition: transform .35s ease-out; }
+.prints a::after { content: ''; position: absolute; inset: 0; background: #1d120a; opacity: var(--dim, 0); pointer-events: none; }  /* until the lamp is on it; set by camp.ts */
+.prints a:is(:hover, :focus-visible) { transform: none; }
+.prints a:is(:hover, :focus-visible)::after { opacity: 0; }
+.prints a:focus-visible { outline-color: var(--chalk); }
+.prints img { display: block; width: var(--w); height: auto; aspect-ratio: var(--shape); object-fit: cover; }
+.prints span { padding-left: 2px; }
+.prints li:nth-child(1) { --w: 185px; --shape: 192 / 92; --turn: -1.1deg; }
+.prints li:nth-child(2) { --w: 169px; --shape: 176 / 100; --turn: .8deg; }
+.prints li:nth-child(3) { --w: 121px; --shape: 124 / 148; --turn: 1.2deg; }
+.prints li:nth-child(3) img { object-position: 50% 66%; }
+.prints li:nth-child(4) { --w: 221px; --shape: 232 / 131; --turn: -.7deg; margin-top: 5px; }
+/* In parts of the room they have. It has to stand in @supports: a browser that does not know cqw takes any variable as it
+   is, and then shows the files at their full 900 px. */
+@supports (width: 1cqw) {
+  .prints li:nth-child(1) { --w: 46cqw; }
+  .prints li:nth-child(2) { --w: 42cqw; }
+  .prints li:nth-child(3) { --w: 30cqw; }
+  .prints li:nth-child(4) { --w: 55cqw; }
+}
+/* more room: larger and a little flatter, so that they do not get much taller than the text beside them */
+@container (min-width: 600px) and (max-width: 899.9px) {
+  .prints li:nth-child(1) { --shape: 900 / 404; }
+  .prints li:nth-child(2) { --shape: 190 / 100; }
+  .prints li:nth-child(3) { --shape: 124 / 130; }
+  .prints li:nth-child(4) { --shape: 190 / 100; }
+}
+/* and on a very wide screen all four on one cord, as high as each other */
+@container (min-width: 900px) {
+  .prints li { --room: calc(100cqw - 6.6rem); }
+  .prints li:nth-child(1) { --w: calc(var(--room) * .323); }
+  .prints li:nth-child(2) { --w: calc(var(--room) * .273); }
+  .prints li:nth-child(3) { --w: calc(var(--room) * .13); }
+  .prints li:nth-child(4) { --w: calc(var(--room) * .274); margin-top: 0; }
+  .prints li:nth-child(3)::after { display: none; }
+}
+/* the cord sags between two nails; a wooden peg on every print */
+.prints li:nth-child(odd)::after { content: ''; position: absolute; top: -1px; left: -22px; width: calc(26rem + 44px); width: calc(100cqw + 44px); height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 16' preserveAspectRatio='none'%3E%3Cg fill='none' vector-effect='non-scaling-stroke'%3E%3Cpath d='M0 2Q200 22 400 2' stroke='%231c1512' stroke-width='4' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0 2Q200 22 400 2' stroke='%23d9cdb4' stroke-width='1.8' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.prints li::before { content: ''; position: absolute; z-index: 1; left: calc(50% - 4px); top: 1px; width: 8px; height: 20px; background: linear-gradient(90deg, #c99a58 45%, #8d6230 46%); border: 1.3px solid #1c1512; border-radius: 2px 2px 3px 3px; }
+
+.time { margin-top: 2.7rem; }
+.time h2 { margin-bottom: 1rem; }
+/* each entry has its line to its layer of the stalagmite, which stands where the list ends (src/parts/camp.ts reads it) */
+#timeline { margin-right: calc(var(--drip) - var(--edge)); }
+#timeline li { display: grid; grid-template-columns: 4.2rem fit-content(40rem) minmax(6.4rem, 1fr); padding-bottom: .68rem; line-height: 1.36; }
+#timeline li::after { content: ''; margin: 12px 3px 0 .9rem; border-top: 1px solid currentColor; opacity: .6; }
+#timeline b { font: 400 1.35rem/1.2 Glyphic, serif; }
+
+.shore { height: var(--shore); margin: 0 calc(-1 * var(--edge)) 0 calc(-1 * var(--col)); }
+.lake { height: var(--lake); padding-top: calc(var(--lake) * .24); }
+.contact { width: fit-content; }
+.contact h2 { font-size: clamp(2.7rem, 4vw, 4.6rem); margin-bottom: .55rem; letter-spacing: -.012em; }
+.contact > p { font-size: clamp(1.8rem, 2.75vw, 3.3rem); line-height: 1.25; }
+.contact .main { background: var(--chalk); color: #2a1d14; }
+.contact .main:hover { background: #fff; }
+
+/* the camp: svg over the lit rock, and the water under it */
+#world .camp, #world .water { position: absolute; left: 0; display: block; pointer-events: none; }
+#world :is(.camp, .water) { width: 0; height: 0; }        /* until camp.ts puts them in their place: a jump would count as layout shift */
+#world .camp { overflow: visible; }
+#world .drop { position: absolute; left: 0; top: 0; width: 2px; height: 15px; margin-left: -1px; border-radius: 2px; background: linear-gradient(rgb(214 240 236 / 0), #d6f0ec); opacity: 0; }
+/* When the caver on the rope is down, he stands: shaft.ts gives him .down, and this figure takes his place. */
+.camp .arrived { visibility: hidden; }
+.climber.down { visibility: hidden; }
+.climber.down ~ .camp .arrived { visibility: visible; }
+.climber.down ~ .camp .wave { animation: wave .9s ease-in-out .25s 3; }
+@keyframes wave { 50% { transform: rotate(24deg); } }
+
+/* on a wide screen the list goes on to the right edge, so that the stalagmite stands beside the camp and not behind it */
+@media (min-width: 1361px) {
+  #bottom { grid-template-columns: minmax(0, clamp(32rem, 28.4vw, 34rem)) minmax(26rem, 1fr); }
+  .prints { max-width: none; }
+}
+@media (max-width: 1100px) and (min-width: 761px) { #bottom { --drip: 92px; } .prints { row-gap: 1rem; } }
+@media (max-width: 900px) and (min-width: 761px) {
+  #bottom { --drip: 46px; grid-template-columns: minmax(0, 1fr); }
+  #timeline li { grid-template-columns: 4.2rem fit-content(40rem) minmax(5rem, 1fr); }
+  .prints { margin-top: 1.8rem; width: min(100%, 27rem); min-height: 20.6rem; }
+}
+@media (max-width: 760px) {
+  #bottom { --drip: 14px; --shore: clamp(11.5rem, 29vh, 18rem); --lake: clamp(18.6rem, 48.9vh, 29rem); display: block; padding-top: 7.6rem; }
+  /* one cord that runs out of the screen: swipe along it */
+  .prints { flex-wrap: nowrap; max-width: none; justify-content: flex-start; gap: 14px; margin: 1.4rem calc(-1 * var(--edge)) 0 -14px; padding: 0 var(--edge) 14px 14px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 14px; scrollbar-width: none; }
+  .prints li { flex: none; scroll-snap-align: start; margin: 0 !important; }
+  .prints li:nth-child(1) { --w: 236px; --shape: 236 / 150; }
+  .prints li:nth-child(2) { --w: 236px; --shape: 236 / 150; }
+  .prints li:nth-child(3) { --w: 122px; --shape: 122 / 150; }
+  .prints li:nth-child(4) { --w: 236px; --shape: 236 / 150; }
+  .prints li:nth-child(n)::after { content: ''; position: absolute; top: 5px; left: -14px; width: calc(100% + 28px); height: 5px; background: linear-gradient(#1c1512 1.4px, #d9cdb4 1.4px 3.4px, #1c1512 3.4px); }
+  .time { margin-top: 1.5rem; }
+  .time h2 { margin-bottom: .8rem; }
+  #timeline li { grid-template-columns: 3.4rem fit-content(40rem) minmax(1.5rem, 1fr); font-size: 1rem; padding-bottom: .5rem; }
+  #timeline b { font-size: 1.1rem; }
+  #timeline li::after { margin: 10px 2px 0 .5rem; }
+  .lake { padding-top: calc(var(--lake) * .387); }
+  .contact h2 { font-size: 2.35rem; margin-bottom: .2rem; }
+  .contact > p { font-size: calc((100vw - var(--col) - var(--edge)) / 12); line-height: 1.5; }
+  .contact > p a { display: inline-block; padding: max(.28em, .46rem) 0; }
+  .contact .links { margin-top: .2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .prints a { transition: none; } .climber.down ~ .camp .wave { animation: none; } }

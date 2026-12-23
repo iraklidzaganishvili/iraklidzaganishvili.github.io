@@ -1,0 +1,8 @@
+/* The rock on our side of the lake. Closed it is one line; opened, the text reads down the left. */
+#foot { position: relative; display: grid; grid-template-columns: minmax(0, 40rem) auto; justify-content: space-between; gap: 0 2rem; padding: 2.5rem var(--edge) 1.4rem var(--col); font-size: 1.0625rem; color: var(--chalk); }
+#foot summary + p { margin-top: .9rem; }
+#foot details[open] { padding-bottom: 1.2rem; }
+#foot .up { align-self: start; }
+#foot :is(summary, .up a) { display: inline-block; padding: .35rem 0; }
+@media (max-width: 900px) { #foot { display: block; } }
+@media (max-width: 760px) { #foot { padding: 1.7rem var(--edge) .8rem var(--col); } #foot :is(summary, .up a) { padding: .64rem 0; } }

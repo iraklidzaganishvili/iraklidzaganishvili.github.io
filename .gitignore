@@ -1,0 +1,7 @@
+node_modules/
+dist/
+raw/
+shots/
+.worktrees/
+.verify/
+*.log

@@ -1,0 +1,41 @@
+<!-- Each article is a layer of rock. Its text is on the left, the thing itself on the right (below on a phone). -->
+<section id="projects" aria-label="Projects">
+  <article class="bed" id="app">
+    <div class="text" data-calm>
+      <h2>The app I run my life from</h2>
+      <p>It's one Android app with my calendar and email in it, and it controls the AI agents running on my computers. My brother started it and wrote most of the part that runs on the computers. The calendar, the email and the voice input are mine.</p>
+      <p>I can give Claude a task from my phone, watch it work and answer its questions. Its AI reads my incoming email, tells me what matters and turns deadlines into calendar suggestions that I approve with one tap.</p>
+      <p>The hardest part to build was voice. It runs a speech model on the phone's own AI chip, and I had to patch the speech engine, whisper.cpp, to get it working there. Now it turns a sentence into text in under a second.</p>
+      <p>Built with Kotlin, Rust and TypeScript. <a href="https://github.com/iraklidzaganishvili/home-hub">Code on GitHub</a></p>
+    </div>
+    <figure class="screens" data-calm>
+      <div class="slabs">
+        <a class="slab" data-view="app" data-caption="Everything in these screens is made up." href="/img/agenda.webp"><img src="/img/agenda.webp" width="540" height="1170" loading="lazy" alt="The agenda of a day: two appointments, a task that is late, and a deadline the AI found in an email, with the buttons Add and Not needed."></a>
+        <a class="slab" data-view="app" data-caption="Everything in these screens is made up." href="/img/chat.webp"><img src="/img/chat.webp" width="540" height="1170" loading="lazy" alt="A task Claude is working on: it says what it changed, then asks how photos with the same name should be handled, with three answers to tap."></a>
+        <a class="slab" data-view="app" data-caption="Everything in these screens is made up." href="/img/mail.webp"><img src="/img/mail.webp" width="540" height="1170" loading="lazy" alt="The mail that needs an answer: three emails, each summed up in one or two sentences, with the day it is due."></a>
+      </div>
+      <figcaption>Everything in these screens is made up.</figcaption>
+    </figure>
+  </article>
+
+  <article class="bed" id="hiker">
+    <div class="text" data-calm>
+      <h2>Hiker</h2>
+      <p>Trails I've mapped, most of them with my hiking group in Georgia. 49 routes, 764 km.</p>
+      <p class="go"><a href="https://iraklidzaganishvili.github.io/hiker/">Open the map</a> <a href="https://github.com/iraklidzaganishvili/hiker">Code on GitHub</a></p>
+      <p class="how">All of them at the same scale. Touch one to see which it is.</p>
+    </div>
+    <!-- drawn by src/parts/layers-traces.ts -->
+    <figure class="traces" data-calm></figure>
+  </article>
+
+  <article class="bed" id="robotics">
+    <div class="text" data-calm>
+      <h2>Teaching a robotics team</h2>
+      <p>At my high school in the US only one person on the robotics team knew the code. I wrote Java lessons for the newcomers, and we got a broken demo robot running so there was something safe to experiment on.</p>
+      <p>We finished regional qualifiers undefeated, and the newcomers were leading the team after I left.</p>
+    </div>
+    <!-- drawn by src/figures.ts -->
+    <figure class="robot" data-room role="img" aria-label="The demo robot, half buried in the rock like a fossil."></figure>
+  </article>
+</section>
